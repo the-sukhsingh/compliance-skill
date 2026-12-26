@@ -2,6 +2,7 @@ import { isUtcTimestamp } from './time.mjs';
 
 const sources = new Set(['ide', 'cli', 'ci', 'pull_request']);
 const severities = new Set(['low', 'medium', 'high']);
+const systemRoles = new Set(['provider', 'deployer', 'importer', 'distributor', 'internal']);
 
 export function validateChange(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return ['expected an object'];
@@ -14,7 +15,7 @@ export function validateChange(value) {
   if (value.assessedAt !== undefined && !isUtcTimestamp(value.assessedAt)) {
     errors.push('assessedAt must be a UTC timestamp');
   }
-  for (const key of ['author', 'reviewer']) {
+  for (const key of ['author', 'reviewer', 'jurisdiction']) {
     if (value[key] != null && typeof value[key] !== 'string') errors.push(`${key} must be a string or null`);
   }
   if (value.aiAssisted != null && typeof value.aiAssisted !== 'boolean') {
@@ -22,6 +23,9 @@ export function validateChange(value) {
   }
   if (value.riskTier != null && !severities.has(value.riskTier)) {
     errors.push('riskTier must be low, medium, high, or null');
+  }
+  if (value.systemRole != null && !systemRoles.has(value.systemRole)) {
+    errors.push('systemRole must be provider, deployer, importer, distributor, internal, or null');
   }
   if (value.changedPaths !== undefined) {
     if (!Array.isArray(value.changedPaths)
@@ -50,6 +54,22 @@ export function validateReport(value) {
     if (typeof value[key] !== 'string') errors.push(`${key} must be a string`);
   }
   if (value.assessment !== 'risk_indicators_only') errors.push('assessment must be risk_indicators_only');
+  if (value.metadata !== undefined) {
+    const meta = value.metadata;
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+      errors.push('metadata must be an object');
+    } else {
+      if (!Number.isInteger(meta.evaluatedRules) || meta.evaluatedRules < 0) {
+        errors.push('metadata.evaluatedRules must be a non-negative integer');
+      }
+      if (!Number.isInteger(meta.findingsCount) || meta.findingsCount < 0) {
+        errors.push('metadata.findingsCount must be a non-negative integer');
+      }
+      if (meta.assessedAt != null && typeof meta.assessedAt !== 'string') {
+        errors.push('metadata.assessedAt must be a string or null');
+      }
+    }
+  }
   if (!Array.isArray(value.findings)) {
     errors.push('findings must be an array');
     return errors;
@@ -68,6 +88,12 @@ export function validateReport(value) {
     }
     if (!severities.has(finding.severity)) {
       errors.push(`${prefix}.severity must be low, medium, or high`);
+    }
+    if (finding.sourceRefs !== undefined) {
+      if (!Array.isArray(finding.sourceRefs) || finding.sourceRefs.some(ref =>
+        !ref || typeof ref !== 'object' || typeof ref.sourceId !== 'string' || typeof ref.locator !== 'string')) {
+        errors.push(`${prefix}.sourceRefs must be an array of sourceId/locator objects`);
+      }
     }
     const rem = finding.remediation;
     if (!rem || typeof rem !== 'object' || Array.isArray(rem)) {

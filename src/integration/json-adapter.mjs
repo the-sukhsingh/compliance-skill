@@ -14,6 +14,8 @@ export function normalizeChange(input) {
     reviewer: input.reviewer ?? null,
     aiAssisted: input.aiAssisted ?? null,
     riskTier: input.riskTier ?? null,
+    jurisdiction: input.jurisdiction ?? null,
+    systemRole: input.systemRole ?? null,
     changedPaths: input.changedPaths ? [...input.changedPaths] : [],
     evidence: {
       reviewReference: input.evidence?.reviewReference ?? null,

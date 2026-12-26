@@ -18,6 +18,8 @@
     "reviewer": { "type": ["string", "null"] },
     "aiAssisted": { "type": ["boolean", "null"] },
     "riskTier": { "enum": ["low", "medium", "high", null] },
+    "jurisdiction": { "type": ["string", "null"] },
+    "systemRole": { "enum": ["provider", "deployer", "importer", "distributor", "internal", null] },
     "changedPaths": {
       "type": "array",
       "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
