@@ -31,16 +31,16 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
 - [x] **Task 6 — Expanded change & evidence contract**
   - Extend `schemas/change.schema.json`, `src/contracts/validation.mjs`, and `src/integration/json-adapter.mjs` with provenance fields (`author`, `reviewer`, `aiAssisted`, `ciRunReference`, `reviewScope`, `changedPaths`, `riskTier`).
 
-- [ ] **Task 7 — Extended applicability & source traceability**
-  - Add `jurisdiction`, `systemRole`, and repository filters to `applicability` (`src/policies/applicability.mjs`).
+- [x] **Task 7 — Extended applicability & source traceability**
+  - Add `jurisdictions`, `systemRoles`, and `repositories` filters to `applicability` (`src/policies/applicability.mjs`).
   - Surface `sourceRefs` (`sourceId`, `locator`) and rule evaluation metadata in findings/reports.
 
 ## Phase 3: Integration Adapters & Reporting Formats
 
-- [ ] **Task 8 — Source-specific integration adapters**
+- [x] **Task 8 — Source-specific integration adapters**
   - Add dedicated adapters in `src/integration/` for pull requests, CI environments, and IDE/agent hooks with contract fixtures.
 
-- [ ] **Task 9 — Alternative report output formats**
+- [x] **Task 9 — Alternative report output formats**
   - Add SARIF 2.1.0 and Markdown PR summary formatters and expose `--format json|sarif|markdown` in `src/cli.mjs`.
 
 ## Phase 4: Source Refresh & CI Quality Gates

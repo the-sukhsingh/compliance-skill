@@ -55,6 +55,17 @@ test('cli supports --fail-on threshold and --policies directory', async () => {
 
 test('cli exits with status 1 on invalid flags or missing input', () => {
   assert.equal(runCli(['--unknown']).status, 1);
+  assert.equal(runCli(['--format', 'xml', 'examples/change.json']).status, 1);
   assert.equal(runCli(['--fail-on', 'critical', 'examples/change.json']).status, 1);
   assert.equal(runCli([]).status, 1);
+});
+
+test('cli supports --format sarif and --format markdown', () => {
+  const sarifRes = runCli(['--format', 'sarif', 'examples/change.json']);
+  assert.equal(sarifRes.status, 0);
+  assert.equal(JSON.parse(sarifRes.stdout).version, '2.1.0');
+
+  const mdRes = runCli(['--format=markdown', 'examples/change.json']);
+  assert.equal(mdRes.status, 0);
+  assert.match(mdRes.stdout, /\| PROCESS-001 \|/);
 });
