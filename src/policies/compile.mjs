@@ -30,10 +30,12 @@ const supportedFields = new Set([
   'product.artifacts.modelCard',
   'product.artifacts.ciConfig',
   'product.artifacts.tests',
+  'product.artifacts.lockfile',
   'product.signals.hardcodedSecrets',
   'product.signals.insecureHttpUrls',
   'product.signals.dynamicCodeExec',
-  'product.signals.committedEnvFiles'
+  'product.signals.committedEnvFiles',
+  'product.signals.unpinnedDependencies'
 ]);
 
 function readField(change, field) {

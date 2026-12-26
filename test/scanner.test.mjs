@@ -46,6 +46,7 @@ test('assessProduct passes cleanly when required artifacts and evidence are pres
       name: 'acme-clean-ai',
       dependencies: { '@anthropic-ai/sdk': '^0.30.0' }
     }));
+    await writeFile(path.join(dir, 'package-lock.json'), '{}');
     await writeFile(path.join(dir, 'README.md'), '# Clean AI');
     await writeFile(path.join(dir, 'LICENSE'), 'MIT');
     await writeFile(path.join(dir, 'SECURITY.md'), '# Security');
@@ -109,6 +110,32 @@ test('assessProduct activates DPDP and GDPR policies by jurisdiction', async () 
     const euIds = euReport.report.findings.map(f => f.ruleId);
     assert.ok(euIds.includes('GDPR-001'));
     assert.equal(euIds.includes('DPDP-001'), false);
+
+    const caReport = await assessProduct(dir, { packs: ['data-privacy'], jurisdiction: 'US-CA' });
+    assert.ok(caReport.report.findings.some(f => f.ruleId === 'CCPA-001'));
+
+    const ukReport = await assessProduct(dir, { packs: ['data-privacy'], jurisdiction: 'UK' });
+    assert.ok(ukReport.report.findings.some(f => f.ruleId === 'UK-DPA-001'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('assessProduct detects unpinned dependencies, missing lockfile, and LLM05 eval risks', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'product-ssdf-llm-'));
+  try {
+    await mkdir(path.join(dir, 'src'), { recursive: true });
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+      name: 'ai-supply-chain',
+      dependencies: { openai: '*' }
+    }));
+    await writeFile(path.join(dir, 'src/agent.mjs'), 'export const run = s => eval(s);');
+
+    const { report } = await assessProduct(dir, { packs: ['product-security', 'ai-governance'] });
+    const ids = report.findings.map(f => f.ruleId);
+    assert.ok(ids.includes('SSDF-001'));
+    assert.ok(ids.includes('SSDF-002'));
+    assert.ok(ids.includes('LLM-001'));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

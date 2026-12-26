@@ -102,12 +102,18 @@ async function walkFiles(rootDir, isIgnored = () => false, maxFiles = 5000) {
 
 async function extractDependencies(rootDir, files) {
   const deps = new Set();
+  const unpinned = [];
   if (files.includes('package.json')) {
     try {
       const pkg = JSON.parse(await readFile(path.join(rootDir, 'package.json'), 'utf8'));
       for (const section of [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies]) {
         if (section && typeof section === 'object') {
-          for (const name of Object.keys(section)) deps.add(name);
+          for (const [name, spec] of Object.entries(section)) {
+            deps.add(name);
+            if (typeof spec === 'string' && /^(\*|latest|x)$/i.test(spec.trim())) {
+              unpinned.push(`${name}@${spec}`);
+            }
+          }
         }
       }
     } catch { /* ignore malformed package.json */ }
@@ -119,11 +125,14 @@ async function extractDependencies(rootDir, files) {
         const clean = line.trim();
         if (!clean || clean.startsWith('#') || clean.startsWith('-')) continue;
         const match = clean.match(/^([a-zA-Z0-9_.-]+)/);
-        if (match) deps.add(match[1].toLowerCase());
+        if (match) {
+          deps.add(match[1].toLowerCase());
+          if (!/[=<>~!]/.test(clean)) unpinned.push(match[1]);
+        }
       }
     } catch { /* ignore */ }
   }
-  return [...deps].sort();
+  return { dependencies: [...deps].sort(), unpinnedDependencies: unpinned.sort() };
 }
 
 function detectArtifacts(files) {
@@ -135,7 +144,8 @@ function detectArtifacts(files) {
     privacyPolicy: has(/^(?:.*\/)?privacy(?:[-_.]policy)?(?:\.[a-z0-9]+)?$/i),
     modelCard: has(/^(?:.*\/)?model[-_.]?card(?:\.[a-z0-9]+)?$/i),
     ciConfig: has(/^(?:\.github\/workflows\/.+\.ya?ml|\.gitlab-ci\.yml|azure-pipelines\.yml|\.circleci\/config\.yml)$/i),
-    tests: has(testPathPattern)
+    tests: has(testPathPattern),
+    lockfile: files.some(file => lockFiles.has(path.basename(file)))
   };
 }
 
@@ -192,9 +202,9 @@ async function scanProductWithConfig(directory, options = {}) {
   const config = await loadProductConfig(absDir);
   const isIgnored = compileIgnoreMatcher(options.ignorePaths ?? config.ignorePaths ?? []);
   const files = await walkFiles(absDir, isIgnored);
-  const dependencies = await extractDependencies(absDir, files);
+  const { dependencies, unpinnedDependencies } = await extractDependencies(absDir, files);
   const artifacts = detectArtifacts(files);
-  const signals = await scanSignals(absDir, files);
+  const signals = { ...(await scanSignals(absDir, files)), unpinnedDependencies };
   const aiDetected = artifacts.modelCard || dependencies.some(dep => aiPackages.has(dep.toLowerCase()));
   const telemetryDetected = dependencies.some(dep => telemetryPackages.has(dep.toLowerCase()));
 
