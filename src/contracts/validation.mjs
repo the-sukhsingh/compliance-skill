@@ -14,10 +14,25 @@ export function validateChange(value) {
   if (value.assessedAt !== undefined && !isUtcTimestamp(value.assessedAt)) {
     errors.push('assessedAt must be a UTC timestamp');
   }
+  for (const key of ['author', 'reviewer']) {
+    if (value[key] != null && typeof value[key] !== 'string') errors.push(`${key} must be a string or null`);
+  }
+  if (value.aiAssisted != null && typeof value.aiAssisted !== 'boolean') {
+    errors.push('aiAssisted must be a boolean or null');
+  }
+  if (value.riskTier != null && !severities.has(value.riskTier)) {
+    errors.push('riskTier must be low, medium, high, or null');
+  }
+  if (value.changedPaths !== undefined) {
+    if (!Array.isArray(value.changedPaths)
+        || value.changedPaths.some(entry => typeof entry !== 'string' || !entry.trim())) {
+      errors.push('changedPaths must be an array of nonempty strings');
+    }
+  }
   if (value.evidence !== undefined && (!value.evidence || typeof value.evidence !== 'object' || Array.isArray(value.evidence))) {
     errors.push('evidence must be an object');
   } else {
-    for (const key of ['reviewReference', 'changeSummaryReference']) {
+    for (const key of ['reviewReference', 'changeSummaryReference', 'ciRunReference', 'reviewScope']) {
       if (value.evidence?.[key] != null && typeof value.evidence[key] !== 'string') {
         errors.push(`${key} must be a string or null`);
       }
