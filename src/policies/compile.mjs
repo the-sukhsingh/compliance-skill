@@ -14,6 +14,8 @@ const supportedFields = new Set([
   'reviewer',
   'aiAssisted',
   'riskTier',
+  'jurisdiction',
+  'systemRole',
   'changedPaths',
   'source',
   'repository'
@@ -120,12 +122,13 @@ export function compilePolicy(policy) {
   if (policy.status !== 'active') throw new TypeError('Only active policies may run');
   const { id, version } = policy;
   const applies = compileApplicability(policy.applicability);
+  const sourceRefs = policy.sourceRefs.map(ref => ({ sourceId: ref.sourceId, locator: ref.locator }));
   const { severity, title, rationale, remediation } = finding;
   return {
     id,
     evaluate(change) {
       if (!applies(change) || !matches(change)) return [];
-      return [{ ruleId: id, policyVersion: version, severity, title, rationale,
+      return [{ ruleId: id, policyVersion: version, severity, title, rationale, sourceRefs,
         remediation: { action: remediation, mode: 'advisory' } }];
     }
   };

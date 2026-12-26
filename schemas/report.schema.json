@@ -8,6 +8,15 @@
     "changeId": { "type": "string" },
     "repository": { "type": "string" },
     "assessment": { "const": "risk_indicators_only" },
+    "metadata": {
+      "type": "object",
+      "required": ["evaluatedRules", "findingsCount"],
+      "properties": {
+        "evaluatedRules": { "type": "integer", "minimum": 0 },
+        "findingsCount": { "type": "integer", "minimum": 0 },
+        "assessedAt": { "type": ["string", "null"] }
+      }
+    },
     "findings": {
       "type": "array",
       "items": {
@@ -19,6 +28,17 @@
           "severity": { "enum": ["low", "medium", "high"] },
           "title": { "type": "string" },
           "rationale": { "type": "string" },
+          "sourceRefs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["sourceId", "locator"],
+              "properties": {
+                "sourceId": { "type": "string" },
+                "locator": { "type": "string" }
+              }
+            }
+          },
           "remediation": {
             "type": "object",
             "required": ["action", "mode"],

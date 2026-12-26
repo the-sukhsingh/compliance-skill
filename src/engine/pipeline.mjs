@@ -19,6 +19,11 @@ export function runPipeline(input, { rules, policiesDir } = {}) {
     changeId: change.id,
     repository: change.repository,
     assessment: 'risk_indicators_only',
+    metadata: {
+      evaluatedRules: activeRules.length,
+      findingsCount: findings.length,
+      assessedAt: change.assessedAt
+    },
     findings
   };
   const errors = validateReport(report);
