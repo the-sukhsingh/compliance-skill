@@ -8,21 +8,46 @@ Node.js 22+ with native ES modules, JSON, JSON Schema 2020-12 contracts and the 
 
 | HLD layer | Initial location |
 | --- | --- |
-| Developer and AI coding agents | `src/cli.mjs`, `examples/` |
+| Developer and AI coding agents | `src/cli.mjs`, `src/mcp/server.mjs`, `examples/` |
+| Product scanner | `src/scanner/product-scanner.mjs` |
 | Universal Integration Layer | `src/integration/` |
 | Core Compliance Intelligence Engine | `src/engine/pipeline.mjs` |
-| Risk Detection, Remediation & Reporting | `src/policies/`, `policies/`, report contract |
+| Risk Detection, Remediation & Reporting | `src/policies/`, `src/reporting/`, `policies/` |
 | Shared contracts | `schemas/`, `src/contracts/` |
 
 ## Run
 
 ```sh
+npm run check
 npm test
 npm start
 npm run analyze -- examples/change.json
+npm run analyze -- --scan . --format markdown
+npm run mcp
 ```
 
-The CLI reads a JSON change and writes a JSON report to stdout. Invalid input exits with status 1 and an error on stderr. Findings do not currently change the exit status.
+The CLI reads a JSON change (or scans a product directory with `--scan <dir>`) and writes a JSON, SARIF, or Markdown report to stdout. Invalid input exits with status `1` and an error on stderr. Passing `--fail-on <low|medium|high>` exits with status `2` when findings meet or exceed that severity.
+
+## MCP Server (Claude, Codex, Cursor, Antigravity)
+
+Start the stdio MCP server with `npm run mcp` (or `node src/mcp/server.mjs`). Example MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "compliance": {
+      "command": "node",
+      "args": ["/absolute/path/to/gfg-codex/src/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+Exposed tools:
+* `check_product` — scans a local product directory (files, dependencies, security signals, AI SDK usage, governance docs) and checks all policy packs.
+* `check_change` — evaluates a structured change envelope from git, PR, CI, or IDE events.
+* `list_policies` — lists active/draft/retired policies and available packs (`product-security`, `ai-governance`).
+* `get_source_registry` — lists tracked regulatory/framework sources and their cached refresh status.
 
 ## Interfaces
 

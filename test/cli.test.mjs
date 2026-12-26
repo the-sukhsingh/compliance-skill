@@ -69,3 +69,17 @@ test('cli supports --format sarif and --format markdown', () => {
   assert.equal(mdRes.status, 0);
   assert.match(mdRes.stdout, /\| PROCESS-001 \|/);
 });
+
+test('cli supports --scan on a product directory with --packs and --fail-on', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'cli-scan-'));
+  try {
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'scan-demo', dependencies: { openai: '^4.0.0' } }));
+    const res = runCli(['--scan', dir, '--packs', 'ai-governance,product-security', '--fail-on', 'high']);
+    assert.equal(res.status, 2);
+    const report = JSON.parse(res.stdout);
+    assert.equal(report.repository, 'scan-demo');
+    assert.ok(report.findings.some(f => f.ruleId === 'AI-002'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

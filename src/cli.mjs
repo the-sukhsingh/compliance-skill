@@ -1,13 +1,18 @@
+#!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { runPipeline } from './engine/pipeline.mjs';
 import { formatReport } from './reporting/formatters.mjs';
+import { assessProduct } from './scanner/product-scanner.mjs';
 
 const severityRank = { low: 1, medium: 2, high: 3 };
 const formats = new Set(['json', 'sarif', 'markdown']);
 const usage = [
   'Usage: node src/cli.mjs [options] <change.json | ->',
+  '       node src/cli.mjs --scan <product-dir> [options]',
   '',
   'Options:',
+  '  --scan <dir>            Scan a local product directory and assess compliance',
+  '  --packs <a,b>           Comma-separated policy packs under policies/packs/',
   '  --stdin                 Read change JSON from standard input',
   '  --policies <dir>        Load active policies from a custom directory',
   '  --format <fmt>          Output format: json (default), sarif, or markdown',
@@ -16,13 +21,30 @@ const usage = [
 ].join('\n');
 
 function parseArgs(argv) {
-  const options = { inputPath: null, stdin: false, policiesDir: undefined, format: 'json', failOn: null, help: false };
+  const options = {
+    inputPath: null,
+    scanDir: null,
+    packs: undefined,
+    stdin: false,
+    policiesDir: undefined,
+    format: 'json',
+    failOn: null,
+    help: false
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '-h' || arg === '--help') {
       options.help = true;
     } else if (arg === '--stdin') {
       options.stdin = true;
+    } else if (arg === '--scan' || arg.startsWith('--scan=')) {
+      const value = arg.includes('=') ? arg.slice('--scan='.length) : argv[++i];
+      if (!value) throw new Error('Missing directory for --scan');
+      options.scanDir = value;
+    } else if (arg === '--packs' || arg.startsWith('--packs=')) {
+      const value = arg.includes('=') ? arg.slice('--packs='.length) : argv[++i];
+      if (!value) throw new Error('Missing pack list for --packs');
+      options.packs = value.split(',').map(item => item.trim()).filter(Boolean);
     } else if (arg === '--policies' || arg.startsWith('--policies=')) {
       const value = arg.includes('=') ? arg.slice('--policies='.length) : argv[++i];
       if (!value) throw new Error('Missing directory for --policies');
@@ -58,6 +80,18 @@ try {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
     process.stdout.write(`${usage}\n`);
+  } else if (options.scanDir !== null) {
+    if (options.stdin || options.inputPath !== null) {
+      throw new Error('Cannot combine --scan with a change file or --stdin');
+    }
+    const { report } = await assessProduct(options.scanDir, {
+      policiesDir: options.policiesDir,
+      packs: options.packs
+    });
+    process.stdout.write(`${formatReport(report, options.format)}\n`);
+    if (options.failOn && report.findings.some(f => severityRank[f.severity] >= severityRank[options.failOn])) {
+      process.exitCode = 2;
+    }
   } else {
     if (options.stdin && options.inputPath !== null) throw new Error('Cannot combine --stdin with a file path');
     const useStdin = options.stdin || (options.inputPath === null && !process.stdin.isTTY);
@@ -66,7 +100,7 @@ try {
     if (useStdin && !options.stdin && !raw.trim()) {
       throw new Error('Usage: node src/cli.mjs [options] <change.json | ->');
     }
-    const report = runPipeline(JSON.parse(raw), { policiesDir: options.policiesDir });
+    const report = runPipeline(JSON.parse(raw), { policiesDir: options.policiesDir, packs: options.packs });
     process.stdout.write(`${formatReport(report, options.format)}\n`);
     if (options.failOn && report.findings.some(f => severityRank[f.severity] >= severityRank[options.failOn])) {
       process.exitCode = 2;
