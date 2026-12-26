@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "CCPA-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "CCPA/CPRA privacy policy and notice at collection",
+  "description": "Flag products targeting jurisdiction US-CA that lack a PRIVACY.md notice document.",
+  "basis": "legal_mapping",
+  "applicability": {
+    "jurisdictions": ["US-CA"]
+  },
+  "sourceRefs": [
+    {
+      "sourceId": "us-ca-ccpa",
+      "locator": "11 CCR § 7011-7012 (Privacy Policy & Notice at Collection)"
+    }
+  ],
+  "check": {
+    "field": "product.artifacts.privacyPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "high",
+    "title": "CCPA/CPRA privacy notice missing",
+    "rationale": "Product targeting jurisdiction US-CA lacks a PRIVACY.md document disclosing personal information categories, consumer rights, and opt-out mechanisms.",
+    "remediation": "Add a PRIVACY.md documenting collected personal information categories, deletion/opt-out rights, and contact methods."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "UK-DPA-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "UK GDPR / DPA 2018 privacy notice",
+  "description": "Flag products targeting jurisdiction UK that lack a PRIVACY.md transparency notice.",
+  "basis": "legal_mapping",
+  "applicability": {
+    "jurisdictions": ["UK"]
+  },
+  "sourceRefs": [
+    {
+      "sourceId": "uk-dpa-2018",
+      "locator": "Part 2 & UK GDPR Article 13 (Right to be informed)"
+    }
+  ],
+  "check": {
+    "field": "product.artifacts.privacyPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "high",
+    "title": "UK data protection privacy notice missing",
+    "rationale": "Product targeting jurisdiction UK lacks a PRIVACY.md document explaining lawful basis, retention, and UK data subject rights.",
+    "remediation": "Add a PRIVACY.md document describing lawful basis, retention, and UK data subject rights."
+  }
+}
