@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SEC-003",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Avoid dynamic code execution",
+  "description": "Flag usage of eval(), exec(), or new Function() in source files.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "not": {
+      "field": "product.signals.dynamicCodeExec",
+      "operator": "missing_or_blank"
+    }
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Dynamic code execution detected",
+    "rationale": "Source files use eval(), exec(), or new Function(), increasing injection risk.",
+    "remediation": "Replace dynamic evaluation with explicit parsing or allowlisted dispatch."
+  }
+}

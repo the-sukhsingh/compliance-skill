@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SEC-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "No hardcoded secrets or private keys",
+  "description": "Flag source or configuration files that match hardcoded secret token or private key patterns.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "not": {
+      "field": "product.signals.hardcodedSecrets",
+      "operator": "missing_or_blank"
+    }
+  },
+  "finding": {
+    "severity": "high",
+    "title": "Potential hardcoded secret detected",
+    "rationale": "One or more source or config files contain token, credential, or private key patterns.",
+    "remediation": "Remove hardcoded credentials, rotate any exposed keys, and load secrets from environment variables or a secret manager."
+  }
+}

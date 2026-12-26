@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SEC-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "No unencrypted external HTTP endpoints",
+  "description": "Flag non-localhost http:// URLs in product source or configuration files.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "not": {
+      "field": "product.signals.insecureHttpUrls",
+      "operator": "missing_or_blank"
+    }
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Unencrypted HTTP endpoint detected",
+    "rationale": "Source or configuration files reference non-localhost http:// URLs instead of HTTPS.",
+    "remediation": "Upgrade external endpoints to https:// or document local-only usage."
+  }
+}
