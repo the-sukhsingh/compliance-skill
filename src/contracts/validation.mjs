@@ -52,8 +52,10 @@ export function validateChange(value) {
           errors.push(`product.${key} must be an array of strings`);
         }
       }
-      if (value.product.aiDetected !== undefined && typeof value.product.aiDetected !== 'boolean') {
-        errors.push('product.aiDetected must be a boolean');
+      for (const boolKey of ['aiDetected', 'telemetryDetected']) {
+        if (value.product[boolKey] !== undefined && typeof value.product[boolKey] !== 'boolean') {
+          errors.push(`product.${boolKey} must be a boolean`);
+        }
       }
     }
   }

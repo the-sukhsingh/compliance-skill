@@ -27,6 +27,7 @@ export function normalizeChange(input) {
       files: input.product.files ? [...input.product.files] : [],
       dependencies: input.product.dependencies ? [...input.product.dependencies] : [],
       aiDetected: Boolean(input.product.aiDetected),
+      telemetryDetected: Boolean(input.product.telemetryDetected),
       artifacts: {
         readme: Boolean(input.product.artifacts?.readme),
         license: Boolean(input.product.artifacts?.license),
@@ -39,7 +40,8 @@ export function normalizeChange(input) {
       signals: {
         hardcodedSecrets: input.product.signals?.hardcodedSecrets ? [...input.product.signals.hardcodedSecrets] : [],
         insecureHttpUrls: input.product.signals?.insecureHttpUrls ? [...input.product.signals.insecureHttpUrls] : [],
-        dynamicCodeExec: input.product.signals?.dynamicCodeExec ? [...input.product.signals.dynamicCodeExec] : []
+        dynamicCodeExec: input.product.signals?.dynamicCodeExec ? [...input.product.signals.dynamicCodeExec] : [],
+        committedEnvFiles: input.product.signals?.committedEnvFiles ? [...input.product.signals.committedEnvFiles] : []
       }
     } : null
   };

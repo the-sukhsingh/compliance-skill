@@ -22,6 +22,7 @@ const supportedFields = new Set([
   'product.files',
   'product.dependencies',
   'product.aiDetected',
+  'product.telemetryDetected',
   'product.artifacts.readme',
   'product.artifacts.license',
   'product.artifacts.securityPolicy',
@@ -31,7 +32,8 @@ const supportedFields = new Set([
   'product.artifacts.tests',
   'product.signals.hardcodedSecrets',
   'product.signals.insecureHttpUrls',
-  'product.signals.dynamicCodeExec'
+  'product.signals.dynamicCodeExec',
+  'product.signals.committedEnvFiles'
 ]);
 
 function readField(change, field) {
