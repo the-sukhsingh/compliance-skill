@@ -1,19 +1,22 @@
 import { readFile } from 'node:fs/promises';
 import { runPipeline } from './engine/pipeline.mjs';
+import { formatReport } from './reporting/formatters.mjs';
 
 const severityRank = { low: 1, medium: 2, high: 3 };
+const formats = new Set(['json', 'sarif', 'markdown']);
 const usage = [
   'Usage: node src/cli.mjs [options] <change.json | ->',
   '',
   'Options:',
   '  --stdin                 Read change JSON from standard input',
   '  --policies <dir>        Load active policies from a custom directory',
+  '  --format <fmt>          Output format: json (default), sarif, or markdown',
   '  --fail-on <severity>    Exit with code 2 if findings reach low|medium|high',
   '  -h, --help              Show this help message'
 ].join('\n');
 
 function parseArgs(argv) {
-  const options = { inputPath: null, stdin: false, policiesDir: undefined, failOn: null, help: false };
+  const options = { inputPath: null, stdin: false, policiesDir: undefined, format: 'json', failOn: null, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '-h' || arg === '--help') {
@@ -24,6 +27,10 @@ function parseArgs(argv) {
       const value = arg.includes('=') ? arg.slice('--policies='.length) : argv[++i];
       if (!value) throw new Error('Missing directory for --policies');
       options.policiesDir = value;
+    } else if (arg === '--format' || arg.startsWith('--format=')) {
+      const value = arg.includes('=') ? arg.slice('--format='.length) : argv[++i];
+      if (!formats.has(value)) throw new Error('Invalid --format value (expected json, sarif, or markdown)');
+      options.format = value;
     } else if (arg === '--fail-on' || arg.startsWith('--fail-on=')) {
       const value = arg.includes('=') ? arg.slice('--fail-on='.length) : argv[++i];
       if (!severityRank[value]) throw new Error('Invalid --fail-on severity (expected low, medium, or high)');
@@ -60,7 +67,7 @@ try {
       throw new Error('Usage: node src/cli.mjs [options] <change.json | ->');
     }
     const report = runPipeline(JSON.parse(raw), { policiesDir: options.policiesDir });
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    process.stdout.write(`${formatReport(report, options.format)}\n`);
     if (options.failOn && report.findings.some(f => severityRank[f.severity] >= severityRank[options.failOn])) {
       process.exitCode = 2;
     }
