@@ -1,3 +1,5 @@
+import { isUtcTimestamp } from './time.mjs';
+
 const sources = new Set(['ide', 'cli', 'ci', 'pull_request']);
 
 export function validateChange(value) {
@@ -8,6 +10,9 @@ export function validateChange(value) {
   }
   if (value.schemaVersion !== '1.0') errors.push('schemaVersion must be 1.0');
   if (!sources.has(value.source)) errors.push('source must be ide, cli, ci, or pull_request');
+  if (value.assessedAt !== undefined && !isUtcTimestamp(value.assessedAt)) {
+    errors.push('assessedAt must be a UTC timestamp');
+  }
   if (value.evidence !== undefined && (!value.evidence || typeof value.evidence !== 'object' || Array.isArray(value.evidence))) {
     errors.push('evidence must be an object');
   } else {

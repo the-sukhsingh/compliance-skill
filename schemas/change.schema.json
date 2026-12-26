@@ -8,6 +8,12 @@
     "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "source": { "enum": ["ide", "cli", "ci", "pull_request"] },
     "repository": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "assessedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z$",
+      "description": "UTC assessment time, with seconds and optional three-digit milliseconds."
+    },
     "evidence": {
       "type": "object",
       "properties": {
