@@ -67,3 +67,12 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
 
 - [x] **Task 16 — `data-privacy` pack & repository `SECURITY.md`**
   - Add `policies/packs/data-privacy/` (`PRIV-001`..`PRIV-003`) for committed `.env` files, telemetry SDK privacy notices, and `LICENSE` checks, plus `SECURITY.md`.
+
+- [x] **Task 17 — Live regulatory & machine-readable source registry**
+  - Replace WAF-blocked/catalog links in `sources/registry.json` with verified full-text regulations, official DPDP PDFs, NIST OSCAL JSON catalogs, and OWASP ASVS / LLM Top 10.
+
+- [x] **Task 18 — Supply-chain checks & regional/AI policies**
+  - Add `product.artifacts.lockfile` and `product.signals.unpinnedDependencies` checks, plus `SSDF-001`, `SSDF-002`, `LLM-001`, `CCPA-001`, and `UK-DPA-001`.
+
+- [x] **Task 19 — MCP `search_source_controls` over cached snapshots**
+  - Add `src/sources/search.mjs` and the `search_source_controls` MCP tool to query cached NIST OSCAL, OWASP ASVS, and HTML regulatory texts.

@@ -23,7 +23,7 @@ test('MCP handleRpcMessage handles initialize, list_policies, check_change, and 
 
   const list = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
   assert.deepEqual(list.result.tools.map(t => t.name), [
-    'check_product', 'check_change', 'list_policies', 'get_source_registry', 'validate_policy', 'explain_policy'
+    'check_product', 'check_change', 'list_policies', 'get_source_registry', 'validate_policy', 'explain_policy', 'search_source_controls'
   ]);
 
   const resources = await handleRpcMessage({ jsonrpc: '2.0', id: 21, method: 'resources/list' });
@@ -76,6 +76,15 @@ test('MCP handleRpcMessage handles initialize, list_policies, check_change, and 
     params: { name: 'validate_policy', arguments: { policy: { id: 'BAD' } } }
   });
   assert.equal(badPolicy.result.structuredContent.valid, false);
+
+  const searchRes = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 26,
+    method: 'tools/call',
+    params: { name: 'search_source_controls', arguments: { sourceId: 'nist-ssdf', query: 'software', limit: 3 } }
+  });
+  assert.equal(searchRes.result.structuredContent.sourceId, 'nist-ssdf');
+  assert.equal(typeof searchRes.result.structuredContent.cached, 'boolean');
 
   const policiesRes = await handleRpcMessage({
     jsonrpc: '2.0',

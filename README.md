@@ -50,6 +50,7 @@ Exposed tools:
 * `get_source_registry` — lists tracked regulatory/framework sources and their cached refresh status.
 * `validate_policy` — validates a candidate policy JSON document against the compiler and source registry.
 * `explain_policy` — returns the full rule definition, check predicate, and resolved `sourceRefs` for a rule ID.
+* `search_source_controls` — searches controls, requirements, or legal sections inside cached regulatory and framework snapshots (`npm run sources:refresh`).
 
 Exposed MCP resources:
 * `compliance://schemas/change`, `compliance://schemas/policy`, `compliance://schemas/report`, `compliance://sources/registry`
