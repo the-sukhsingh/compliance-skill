@@ -60,8 +60,23 @@ The sample is active for demonstration. It has no legal source mapping.
 For real policies, bind `sourceRefs` to registry entries with a precise location, for
 example `{"sourceId":"nist-ai-rmf","locator":"Govern function"}`. This illustrates
 the format and does not establish that a particular rule follows from the source.
-The loader checks that source IDs exist. Dedicated applicability and effective-date
-fields are planned extensions.
+The loader checks that source IDs exist. Optional applicability can constrain a
+policy by integration source and UTC time, for example
+
+```json
+{
+  "sources": ["ci", "pull_request"],
+  "effectiveFrom": "2026-01-01T00:00:00Z",
+  "effectiveUntil": "2027-01-01T00:00:00Z"
+}
+```
+
+Place this object in the policy's `applicability` field. The start is inclusive
+and the end is exclusive. Omitted constraints are unrestricted. For time-scoped
+policies, the input must include `assessedAt` in UTC with seconds and optional
+three-digit milliseconds. Missing required time causes an error instead of an
+empty report. Source constraints are checked first. Jurisdiction and system-role
+applicability remain future extensions.
 
 ## Source refresh
 
