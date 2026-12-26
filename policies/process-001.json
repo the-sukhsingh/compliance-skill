@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PROCESS-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Review evidence reference",
+  "description": "Flag changes without a review record reference. This is a demonstration process policy.",
+  "basis": "internal_example",
+  "sourceRefs": [],
+  "check": {
+    "field": "evidence.reviewReference",
+    "operator": "missing_or_blank"
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Review reference missing",
+    "rationale": "The supplied change has no review evidence reference.",
+    "remediation": "Attach a review record reference to the change."
+  }
+}

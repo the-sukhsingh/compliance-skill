@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+
+const nonempty = value => typeof value === 'string' && value.trim().length > 0;
+const keysMatch = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).every(key => keys.includes(key));
+
+/** Compile the supported declarative policy subset. Unknown checks fail closed at load time. */
+export function compilePolicy(policy) {
+  const invalid = () => { throw new TypeError('Invalid or unsupported policy'); };
+  if (!keysMatch(policy, ['schemaVersion', 'id', 'version', 'status', 'name', 'description', 'basis', 'sourceRefs', 'check', 'finding'])) invalid();
+  if (policy.schemaVersion !== '1.0' || !['id', 'version', 'name', 'description'].every(k => nonempty(policy[k]))) invalid();
+  if (!['draft', 'active', 'retired'].includes(policy.status)) invalid();
+  if (!['internal_example', 'internal_policy', 'framework_guidance', 'legal_mapping'].includes(policy.basis)) invalid();
+  if (!Array.isArray(policy.sourceRefs) || !policy.sourceRefs.every(ref =>
+    keysMatch(ref, ['sourceId', 'locator']) && nonempty(ref.sourceId) && nonempty(ref.locator))) invalid();
+  if (['framework_guidance', 'legal_mapping'].includes(policy.basis) && !policy.sourceRefs.length) invalid();
+  if (!keysMatch(policy.check, ['field', 'operator']) || policy.check.field !== 'evidence.reviewReference'
+      || policy.check.operator !== 'missing_or_blank') invalid();
+  const finding = policy.finding;
+  if (!keysMatch(finding, ['severity', 'title', 'rationale', 'remediation'])
+      || !['low', 'medium', 'high'].includes(finding.severity)
+      || !['title', 'rationale', 'remediation'].every(k => nonempty(finding[k]))) invalid();
+  if (policy.status !== 'active') throw new TypeError('Only active policies may run');
+  const { id, version } = policy;
+  const { severity, title, rationale, remediation } = finding;
+  return {
+    id,
+    evaluate(change) {
+      if (change.evidence.reviewReference?.trim()) return [];
+      return [{ ruleId: id, policyVersion: version, severity, title, rationale,
+        remediation: { action: remediation, mode: 'advisory' } }];
+    }
+  };
+}
+
+export function loadPolicy(url) {
+  const policy = JSON.parse(readFileSync(url, 'utf8'));
+  const compiled = compilePolicy(policy);
+  const registry = JSON.parse(readFileSync(new URL('../../sources/registry.json', import.meta.url), 'utf8'));
+  const ids = new Set(registry.map(source => source.id));
+  if (policy.sourceRefs.some(ref => !ids.has(ref.sourceId))) throw new TypeError('Unknown policy source');
+  return compiled;
+}
