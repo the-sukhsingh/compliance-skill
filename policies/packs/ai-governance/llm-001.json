@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "id": "LLM-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Avoid dynamic code execution in AI applications",
+  "description": "Flag AI-enabled products using eval(), exec(), or new Function().",
+  "basis": "framework_guidance",
+  "sourceRefs": [
+    {
+      "sourceId": "owasp-llm-top-10",
+      "locator": "LLM05 (Improper Output Handling)"
+    }
+  ],
+  "check": {
+    "allOf": [
+      { "field": "product.aiDetected", "operator": "equals", "value": true },
+      {
+        "not": {
+          "field": "product.signals.dynamicCodeExec",
+          "operator": "missing_or_blank"
+        }
+      }
+    ]
+  },
+  "finding": {
+    "severity": "high",
+    "title": "Dynamic code execution in AI-enabled product",
+    "rationale": "An AI-enabled product uses eval(), exec(), or new Function(), creating high remote-code-execution risk if model outputs reach execution sinks.",
+    "remediation": "Eliminate dynamic code execution on or near LLM output paths and use strict structured schemas or sandboxed runners."
+  }
+}

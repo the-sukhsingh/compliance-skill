@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SSDF-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Reproducible dependency lockfile present",
+  "description": "Flag products declaring external dependencies without a lockfile.",
+  "basis": "framework_guidance",
+  "sourceRefs": [
+    {
+      "sourceId": "nist-ssdf",
+      "locator": "PS.3 / PW.4 (Archive & Verify Build Provenance)"
+    }
+  ],
+  "check": {
+    "allOf": [
+      {
+        "not": {
+          "field": "product.dependencies",
+          "operator": "missing_or_blank"
+        }
+      },
+      {
+        "field": "product.artifacts.lockfile",
+        "operator": "equals",
+        "value": false
+      }
+    ]
+  },
+  "finding": {
+    "severity": "low",
+    "title": "Dependency lockfile missing",
+    "rationale": "External dependencies are declared without a lockfile (package-lock.json, pnpm-lock.yaml, yarn.lock, poetry.lock, or Cargo.lock).",
+    "remediation": "Generate and commit a dependency lockfile to ensure reproducible, verifiable builds."
+  }
+}

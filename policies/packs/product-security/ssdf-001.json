@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SSDF-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Pin software dependency versions",
+  "description": "Flag wildcard or floating dependency version specifiers such as * or latest.",
+  "basis": "framework_guidance",
+  "sourceRefs": [
+    {
+      "sourceId": "nist-ssdf",
+      "locator": "PW.4 (Reuse Existing, Well-Secured Software)"
+    }
+  ],
+  "check": {
+    "not": {
+      "field": "product.signals.unpinnedDependencies",
+      "operator": "missing_or_blank"
+    }
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Unpinned dependency versions detected",
+    "rationale": "Manifest files declare floating or unpinned dependency versions (*, latest, or unversioned requirements).",
+    "remediation": "Pin dependencies to explicit version ranges and lock reproducible builds."
+  }
+}
