@@ -14,7 +14,10 @@ const change = { schemaVersion: '1.0', id: 'c1', source: 'ide', repository: 'exa
 test('missing review evidence produces advisory remediation', () => {
   const report = runPipeline(change);
   assert.equal(report.assessment, 'risk_indicators_only');
+  assert.equal(report.metadata.evaluatedRules, 2);
+  assert.equal(report.metadata.findingsCount, 1);
   assert.equal(report.findings[0].ruleId, 'PROCESS-001');
+  assert.deepEqual(report.findings[0].sourceRefs, []);
   assert.equal(report.findings[0].remediation.mode, 'advisory');
   assert.equal('requiresHumanReview' in report.findings[0].remediation, false);
   assert.deepEqual(validateReport(report), []);
