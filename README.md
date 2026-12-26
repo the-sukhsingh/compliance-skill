@@ -30,7 +30,7 @@ The CLI reads a JSON change (or scans a product directory with `--scan <dir>`) a
 
 ## Agent Skill (Zero-Setup Default)
 
-This repository includes a self-contained agent skill at [.agents/skills/compliance-check/SKILL.md](.agents/skills/compliance-check/SKILL.md) (with bundled runner `scripts/audit.mjs`, semantic checklists, policy authoring reference, and `.compliance.json` template) for Antigravity, Codex, Claude Code, and Cursor. Agents can run compliance scans, policy validation, and source lookups directly via CLI without configuring an MCP server.
+This repository includes a self-contained agent skill at [skill/compliance-check/SKILL.md](skill/compliance-check/SKILL.md) (with bundled runner `scripts/audit.mjs`, semantic checklists, policy authoring reference, and `.compliance.json` template) for Antigravity, Codex, Claude Code, and Cursor. Agents can run compliance scans, policy validation, and source lookups directly via CLI without configuring an MCP server.
 
 ## MCP Server (Optional)
 

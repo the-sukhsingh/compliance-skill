@@ -78,4 +78,4 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
   - Add `src/sources/search.mjs` and the `search_source_controls` MCP tool to query cached NIST OSCAL, OWASP ASVS, and HTML regulatory texts.
 
 - [x] **Task 20 — Portable `compliance-check` agent skill (`SKILL.md`)**
-  - Add `.agents/skills/compliance-check/SKILL.md` so agents can run product/change compliance checks directly via CLI without requiring MCP hosting.
+  - Add `skill/compliance-check/SKILL.md` so agents can run product/change compliance checks directly via CLI without requiring MCP hosting.
