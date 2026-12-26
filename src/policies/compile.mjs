@@ -38,11 +38,15 @@ export function compilePolicy(policy) {
   };
 }
 
-export function loadPolicy(url) {
+export function readSourceIds(registryUrl = new URL('../../sources/registry.json', import.meta.url)) {
+  const registry = JSON.parse(readFileSync(registryUrl, 'utf8'));
+  return new Set(registry.map(source => source.id));
+}
+
+export function loadPolicy(url, { sourceIds } = {}) {
   const policy = JSON.parse(readFileSync(url, 'utf8'));
   const compiled = compilePolicy(policy);
-  const registry = JSON.parse(readFileSync(new URL('../../sources/registry.json', import.meta.url), 'utf8'));
-  const ids = new Set(registry.map(source => source.id));
+  const ids = sourceIds ?? readSourceIds();
   if (policy.sourceRefs.some(ref => !ids.has(ref.sourceId))) throw new TypeError('Unknown policy source');
   return compiled;
 }
