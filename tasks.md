@@ -50,3 +50,20 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
 
 - [x] **Task 11 — Static type checking & CI workflow**
   - Add `jsconfig.json` for JSDoc type checking, `scripts/check.mjs` (`npm run check`), and `.github/workflows/ci.yml` running checks, tests, and schema validation.
+
+## Phase 5: Product Scanning, MCP Server & Governance Packs
+
+- [x] **Task 12 — Local product scanner & built-in policy packs**
+  - Add `src/scanner/product-scanner.mjs`, `--scan` CLI mode, and `product-security` + `ai-governance` policy packs.
+
+- [x] **Task 13 — Stdio MCP server for AI agents**
+  - Add `src/mcp/server.mjs` (`npm run mcp`) exposing `check_product`, `check_change`, `list_policies`, and `get_source_registry` over JSON-RPC 2.0 stdio.
+
+- [x] **Task 14 — Per-product `.compliance.json` & time-bounded waivers**
+  - Support `.compliance.json` (`packs`, `ignorePaths`, `waivers`, scope defaults) in `src/scanner/product-scanner.mjs` and active waiver tracking (`metadata.waiversApplied`) in `src/engine/pipeline.mjs`.
+
+- [x] **Task 15 — MCP resources, `validate_policy`, and `explain_policy`**
+  - Add MCP `resources/list` + `resources/read` and the `validate_policy` and `explain_policy` tools in `src/mcp/server.mjs`.
+
+- [x] **Task 16 — `data-privacy` pack & repository `SECURITY.md`**
+  - Add `policies/packs/data-privacy/` (`PRIV-001`..`PRIV-003`) for committed `.env` files, telemetry SDK privacy notices, and `LICENSE` checks, plus `SECURITY.md`.

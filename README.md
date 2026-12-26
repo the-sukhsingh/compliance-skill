@@ -44,10 +44,17 @@ Start the stdio MCP server with `npm run mcp` (or `node src/mcp/server.mjs`). Ex
 ```
 
 Exposed tools:
-* `check_product` — scans a local product directory (files, dependencies, security signals, AI SDK usage, governance docs) and checks all policy packs.
+* `check_product` — scans a local product directory (files, dependencies, security/privacy signals, AI SDK usage, governance docs, `.compliance.json`) and checks all policy packs.
 * `check_change` — evaluates a structured change envelope from git, PR, CI, or IDE events.
-* `list_policies` — lists active/draft/retired policies and available packs (`product-security`, `ai-governance`).
+* `list_policies` — lists active/draft/retired policies and available packs (`product-security`, `ai-governance`, `data-privacy`).
 * `get_source_registry` — lists tracked regulatory/framework sources and their cached refresh status.
+* `validate_policy` — validates a candidate policy JSON document against the compiler and source registry.
+* `explain_policy` — returns the full rule definition, check predicate, and resolved `sourceRefs` for a rule ID.
+
+Exposed MCP resources:
+* `compliance://schemas/change`, `compliance://schemas/policy`, `compliance://schemas/report`, `compliance://sources/registry`
+
+A product root can optionally include `.compliance.json` to configure `packs`, `jurisdiction`, `systemRole`, `riskTier`, `ignorePaths`, and time-bounded `waivers` (`{ ruleId, reason, approvedBy, expiresAt }`).
 
 ## Interfaces
 
