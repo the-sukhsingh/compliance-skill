@@ -87,3 +87,19 @@ test('normalizeChange normalizes and validates extended provenance fields', () =
   assert.throws(() => normalizeChange({ ...change, riskTier: 'critical' }), /riskTier/);
   assert.throws(() => normalizeChange({ ...change, changedPaths: [''] }), /changedPaths/);
 });
+
+test('active waivers suppress matching findings and expired waivers re-trigger', () => {
+  const timedChange = { ...change, assessedAt: '2026-06-01T00:00:00Z' };
+  const waived = runPipeline(timedChange, {
+    waivers: [{ ruleId: 'PROCESS-001', reason: 'Legacy migration', approvedBy: 'sec-lead', expiresAt: '2026-07-01T00:00:00Z' }]
+  });
+  assert.deepEqual(waived.findings, []);
+  assert.equal(waived.metadata.waiversApplied.length, 1);
+  assert.equal(waived.metadata.waiversApplied[0].ruleId, 'PROCESS-001');
+
+  const expired = runPipeline(timedChange, {
+    waivers: [{ ruleId: 'PROCESS-001', reason: 'Expired', expiresAt: '2026-05-01T00:00:00Z' }]
+  });
+  assert.equal(expired.findings.length, 1);
+  assert.equal(expired.metadata.waiversApplied, undefined);
+});

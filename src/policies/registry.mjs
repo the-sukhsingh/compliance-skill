@@ -90,3 +90,14 @@ export function listPolicyMetadata(packs = listPolicyPacks(), options = {}) {
   }
   return entries.sort(byId);
 }
+
+/** Locate the full raw JSON policy document for a rule ID across core and all packs. */
+export function getPolicyDocument(ruleId, packs = listPolicyPacks(), options = {}) {
+  for (const { pack, dir } of resolvePackDirs(packs, options)) {
+    for (const name of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
+      const policy = JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+      if (policy.id === ruleId) return { pack, policy };
+    }
+  }
+  return null;
+}
