@@ -105,10 +105,11 @@ test('MCP handleRpcMessage handles initialize, list_policies, check_change, and 
     method: 'tools/call',
     params: { name: 'get_source_registry', arguments: {} }
   });
-  assert.equal(sourcesRes.result.structuredContent.sources.length, 10);
+  assert.equal(sourcesRes.result.structuredContent.sources.length, 11);
   assert.ok(sourcesRes.result.structuredContent.sources.some(s => s.id === 'in-dpdp-act'));
   assert.ok(sourcesRes.result.structuredContent.sources.some(s => s.id === 'in-dpdp-rules'));
   assert.ok(sourcesRes.result.structuredContent.sources.some(s => s.id === 'eu-gdpr'));
+  assert.ok(sourcesRes.result.structuredContent.sources.some(s => s.id === 'owasp-asvs'));
 
   const unknownTool = await handleRpcMessage({
     jsonrpc: '2.0',
