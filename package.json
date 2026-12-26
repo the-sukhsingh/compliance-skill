@@ -1,0 +1,13 @@
+{
+  "name": "universal-compliance-intelligence-layer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/cli.mjs examples/change.json",
+    "analyze": "node src/cli.mjs",
+    "sources:refresh": "node src/sources/refresh.mjs",
+    "test": "node --test"
+  }
+}
