@@ -1,6 +1,6 @@
 import { validateReport } from '../contracts/validation.mjs';
 import { normalizeChange } from '../integration/json-adapter.mjs';
-import { loadRegistry } from '../policies/registry.mjs';
+import { loadPolicyPacks, loadRegistry } from '../policies/registry.mjs';
 
 let defaultRules = null;
 
@@ -10,9 +10,10 @@ function getDefaultRules() {
 }
 
 /** Run synchronous, deterministic rules over a normalized change. */
-export function runPipeline(input, { rules, policiesDir } = {}) {
+export function runPipeline(input, { rules, policiesDir, packs } = {}) {
   const change = normalizeChange(input);
-  const activeRules = rules ?? (policiesDir ? loadRegistry(policiesDir) : getDefaultRules());
+  const activeRules = rules
+    ?? (policiesDir ? loadRegistry(policiesDir) : packs ? loadPolicyPacks(packs) : getDefaultRules());
   const findings = activeRules.flatMap(rule => rule.evaluate(change));
   const report = {
     schemaVersion: '1.0',

@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { assessProduct, scanProduct } from '../src/scanner/product-scanner.mjs';
+
+test('scanProduct detects AI dependencies, artifacts, and code/config signals', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'product-risky-'));
+  try {
+    await mkdir(path.join(dir, 'src'), { recursive: true });
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+      name: 'acme-ai-app',
+      dependencies: { openai: '^4.0.0' }
+    }));
+    await writeFile(path.join(dir, 'src/app.mjs'), [
+      'const endpoint = "http://api.insecure.local/v1";',
+      'const token = "AKIA1234567890ABCDEF";',
+      'export const run = code => eval(code);'
+    ].join('\n'));
+
+    const change = await scanProduct(dir);
+    assert.equal(change.repository, 'acme-ai-app');
+    assert.equal(change.product.aiDetected, true);
+    assert.deepEqual(change.product.signals.hardcodedSecrets, ['src/app.mjs']);
+    assert.deepEqual(change.product.signals.insecureHttpUrls, ['src/app.mjs']);
+    assert.deepEqual(change.product.signals.dynamicCodeExec, ['src/app.mjs']);
+    assert.equal(change.product.artifacts.modelCard, false);
+
+    const { report } = await assessProduct(dir);
+    const ids = report.findings.map(f => f.ruleId);
+    for (const expected of ['AI-001', 'AI-002', 'AI-003', 'PROCESS-001', 'PROCESS-002', 'SEC-001', 'SEC-002', 'SEC-003', 'SEC-004', 'SEC-005']) {
+      assert.ok(ids.includes(expected), `Expected finding ${expected} in ${JSON.stringify(ids)}`);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('assessProduct passes cleanly when required artifacts and evidence are present', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'product-clean-'));
+  try {
+    await mkdir(path.join(dir, '.github/workflows'), { recursive: true });
+    await mkdir(path.join(dir, 'test'), { recursive: true });
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+      name: 'acme-clean-ai',
+      dependencies: { '@anthropic-ai/sdk': '^0.30.0' }
+    }));
+    await writeFile(path.join(dir, 'README.md'), '# Clean AI');
+    await writeFile(path.join(dir, 'SECURITY.md'), '# Security');
+    await writeFile(path.join(dir, 'PRIVACY.md'), '# Privacy');
+    await writeFile(path.join(dir, 'MODEL_CARD.md'), '# Model Card');
+    await writeFile(path.join(dir, '.github/workflows/ci.yml'), 'on: [push]');
+    await writeFile(path.join(dir, 'test/app.test.mjs'), 'import test from "node:test";');
+
+    const { report } = await assessProduct(dir, {
+      evidence: { reviewReference: 'PR-42', changeSummaryReference: 'CHANGELOG.md#42', ciRunReference: 'run-42' }
+    });
+    assert.deepEqual(report.findings, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
