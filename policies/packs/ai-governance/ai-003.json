@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AI-003",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "AI automated verification and CI oversight",
+  "description": "Flag AI-enabled or high-risk products that have neither CI configuration nor a CI run reference.",
+  "basis": "legal_mapping",
+  "sourceRefs": [
+    {
+      "sourceId": "eu-ai-act",
+      "locator": "Article 9 & Article 14 (Risk Management & Oversight)"
+    }
+  ],
+  "check": {
+    "allOf": [
+      {
+        "anyOf": [
+          { "field": "product.aiDetected", "operator": "equals", "value": true },
+          { "field": "riskTier", "operator": "equals", "value": "high" }
+        ]
+      },
+      { "field": "product.artifacts.ciConfig", "operator": "equals", "value": false },
+      { "field": "evidence.ciRunReference", "operator": "missing_or_blank" }
+    ]
+  },
+  "finding": {
+    "severity": "high",
+    "title": "CI verification missing for AI or high-risk product",
+    "rationale": "No CI workflow configuration or CI run evidence reference was detected for an AI-enabled or high-risk product.",
+    "remediation": "Configure automated CI checks or attach a verified ciRunReference before release."
+  }
+}

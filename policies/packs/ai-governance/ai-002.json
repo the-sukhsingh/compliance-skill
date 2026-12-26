@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AI-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "AI transparency and privacy documentation",
+  "description": "Flag AI-enabled products missing a privacy or transparency policy document.",
+  "basis": "legal_mapping",
+  "sourceRefs": [
+    {
+      "sourceId": "eu-ai-act",
+      "locator": "Article 13 & Article 50 (Transparency Obligations)"
+    }
+  ],
+  "check": {
+    "allOf": [
+      { "field": "product.aiDetected", "operator": "equals", "value": true },
+      { "field": "product.artifacts.privacyPolicy", "operator": "equals", "value": false }
+    ]
+  },
+  "finding": {
+    "severity": "high",
+    "title": "Privacy or AI transparency notice missing",
+    "rationale": "AI-enabled product lacks a PRIVACY.md or privacy policy document detailing data handling and user transparency notices.",
+    "remediation": "Add a PRIVACY.md (or privacy-policy document) disclosing AI interaction, data processing, and retention practices."
+  }
+}

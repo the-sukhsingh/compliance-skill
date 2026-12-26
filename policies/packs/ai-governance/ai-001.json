@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "id": "AI-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "AI model card documentation",
+  "description": "Flag AI-enabled products that do not include a MODEL_CARD document.",
+  "basis": "framework_guidance",
+  "sourceRefs": [
+    {
+      "sourceId": "nist-ai-rmf",
+      "locator": "Map 1.1 / Measure 2.1 (System & Model Documentation)"
+    }
+  ],
+  "check": {
+    "allOf": [
+      { "field": "product.aiDetected", "operator": "equals", "value": true },
+      { "field": "product.artifacts.modelCard", "operator": "equals", "value": false }
+    ]
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "AI model card missing",
+    "rationale": "The product uses AI SDKs or model dependencies without a MODEL_CARD document describing capabilities, limitations, and intended use.",
+    "remediation": "Add a MODEL_CARD.md documenting model provenance, intended use, evaluation metrics, and known limitations."
+  }
+}
