@@ -47,6 +47,7 @@ test('assessProduct passes cleanly when required artifacts and evidence are pres
       dependencies: { '@anthropic-ai/sdk': '^0.30.0' }
     }));
     await writeFile(path.join(dir, 'README.md'), '# Clean AI');
+    await writeFile(path.join(dir, 'LICENSE'), 'MIT');
     await writeFile(path.join(dir, 'SECURITY.md'), '# Security');
     await writeFile(path.join(dir, 'PRIVACY.md'), '# Privacy');
     await writeFile(path.join(dir, 'MODEL_CARD.md'), '# Model Card');
@@ -57,6 +58,37 @@ test('assessProduct passes cleanly when required artifacts and evidence are pres
       evidence: { reviewReference: 'PR-42', changeSummaryReference: 'CHANGELOG.md#42', ciRunReference: 'run-42' }
     });
     assert.deepEqual(report.findings, []);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('assessProduct detects data-privacy signals and honors .compliance.json config and waivers', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'product-privacy-'));
+  try {
+    await mkdir(path.join(dir, 'vendor'), { recursive: true });
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+      name: 'telemetry-app',
+      dependencies: { 'posthog-js': '^1.0.0' }
+    }));
+    await writeFile(path.join(dir, '.env'), 'API_KEY=secret');
+    await writeFile(path.join(dir, 'vendor/ignored.js'), 'eval("x")');
+    await writeFile(path.join(dir, '.compliance.json'), JSON.stringify({
+      packs: ['data-privacy', 'product-security'],
+      ignorePaths: ['vendor'],
+      waivers: [{ ruleId: 'PRIV-003', reason: 'Proprietary internal tool' }]
+    }));
+
+    const { change, report } = await assessProduct(dir);
+    assert.equal(change.product.telemetryDetected, true);
+    assert.deepEqual(change.product.signals.committedEnvFiles, ['.env']);
+    assert.deepEqual(change.product.signals.dynamicCodeExec, []);
+
+    const ids = report.findings.map(f => f.ruleId);
+    assert.ok(ids.includes('PRIV-001'));
+    assert.ok(ids.includes('PRIV-002'));
+    assert.equal(ids.includes('PRIV-003'), false);
+    assert.equal(report.metadata.waiversApplied[0].ruleId, 'PRIV-003');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

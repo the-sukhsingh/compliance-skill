@@ -19,6 +19,14 @@ const aiPackages = new Set([
   'tensorflow', 'llama-index', 'llamaindex', 'ollama', 'cohere', 'mistralai',
   '@ai-sdk/openai', 'ai'
 ]);
+const telemetryPackages = new Set([
+  'posthog-js', 'posthog-node', '@sentry/node', '@sentry/browser', 'mixpanel',
+  'amplitude', '@amplitude/analytics-browser', 'segment', '@segment/analytics-node',
+  'analytics', 'react-ga4', '@vercel/analytics', 'datadog-rum'
+]);
+const configAllowedKeys = new Set([
+  'packs', 'jurisdiction', 'systemRole', 'riskTier', 'repository', 'ignorePaths', 'waivers', 'evidence'
+]);
 
 const secretPatterns = [
   /AKIA[0-9A-Z]{16}/,
@@ -29,6 +37,8 @@ const secretPatterns = [
 ];
 const insecureHttpPattern = /http:\/\/(?!(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|example\.com|example\.org|schemas\.|json-schema\.org|www\.w3\.org)\b)[a-z0-9.-]+\b/i;
 const dynamicExecPattern = /\b(?:eval|exec)\s*\(|\bnew\s+Function\s*\(/;
+const envFilePattern = /(?:^|\/)\.env(?:\.[^.]+)?$/i;
+const envTemplatePattern = /(?:^|\/)\.env\.(?:example|sample|template)$/i;
 
 function tryGit(cwd, args) {
   try {
@@ -38,7 +48,38 @@ function tryGit(cwd, args) {
   }
 }
 
-async function walkFiles(rootDir, maxFiles = 5000) {
+function compileIgnoreMatcher(patterns = []) {
+  if (!Array.isArray(patterns) || patterns.some(p => typeof p !== 'string' || !p.trim())) {
+    throw new TypeError('ignorePaths must be an array of non-empty strings');
+  }
+  const regexes = patterns.map(pattern => {
+    const clean = pattern.replace(/\\/g, '/').replace(/^\.\//, '');
+    const escaped = clean.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    return new RegExp(`^${escaped}(?:/.*)?$`);
+  });
+  return rel => regexes.some(rx => rx.test(rel));
+}
+
+async function loadProductConfig(rootDir) {
+  const configPath = path.join(rootDir, '.compliance.json');
+  let raw;
+  try {
+    raw = await readFile(configPath, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return {};
+    throw error;
+  }
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new TypeError('Invalid .compliance.json: expected an object');
+  }
+  for (const key of Object.keys(parsed)) {
+    if (!configAllowedKeys.has(key)) throw new TypeError(`Unknown .compliance.json key: ${key}`);
+  }
+  return parsed;
+}
+
+async function walkFiles(rootDir, isIgnored = () => false, maxFiles = 5000) {
   const files = [];
   async function visit(dir, relPrefix) {
     if (files.length >= maxFiles) return;
@@ -46,12 +87,12 @@ async function walkFiles(rootDir, maxFiles = 5000) {
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       if (files.length >= maxFiles) break;
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      if (isIgnored(rel)) continue;
       if (entry.isDirectory()) {
-        if (!ignoredDirs.has(entry.name)) {
-          await visit(path.join(dir, entry.name), relPrefix ? `${relPrefix}/${entry.name}` : entry.name);
-        }
+        if (!ignoredDirs.has(entry.name)) await visit(path.join(dir, entry.name), rel);
       } else if (entry.isFile()) {
-        files.push(relPrefix ? `${relPrefix}/${entry.name}` : entry.name);
+        files.push(rel);
       }
     }
   }
@@ -102,7 +143,11 @@ async function scanSignals(rootDir, files) {
   const hardcodedSecrets = [];
   const insecureHttpUrls = [];
   const dynamicCodeExec = [];
+  const committedEnvFiles = [];
   for (const rel of files) {
+    if (envFilePattern.test(rel) && !envTemplatePattern.test(rel)) {
+      committedEnvFiles.push(rel);
+    }
     const base = path.basename(rel);
     const ext = path.extname(rel).toLowerCase();
     if (lockFiles.has(base) || testPathPattern.test(rel)) continue;
@@ -119,7 +164,7 @@ async function scanSignals(rootDir, files) {
       dynamicCodeExec.push(rel);
     }
   }
-  return { hardcodedSecrets, insecureHttpUrls, dynamicCodeExec };
+  return { hardcodedSecrets, insecureHttpUrls, dynamicCodeExec, committedEnvFiles };
 }
 
 async function inferRepository(rootDir, files) {
@@ -137,54 +182,73 @@ async function inferRepository(rootDir, files) {
   return path.basename(rootDir) || 'local-product';
 }
 
-/** Scan a local product directory and construct a normalized change envelope with product signals. */
-export async function scanProduct(directory, options = {}) {
+async function scanProductWithConfig(directory, options = {}) {
   const absDir = path.resolve(directory);
   const dirStat = await stat(absDir).catch(() => null);
   if (!dirStat || !dirStat.isDirectory()) {
     throw new TypeError(`Product directory not found: ${directory}`);
   }
 
-  const files = await walkFiles(absDir);
+  const config = await loadProductConfig(absDir);
+  const isIgnored = compileIgnoreMatcher(options.ignorePaths ?? config.ignorePaths ?? []);
+  const files = await walkFiles(absDir, isIgnored);
   const dependencies = await extractDependencies(absDir, files);
   const artifacts = detectArtifacts(files);
   const signals = await scanSignals(absDir, files);
   const aiDetected = artifacts.modelCard || dependencies.some(dep => aiPackages.has(dep.toLowerCase()));
+  const telemetryDetected = dependencies.some(dep => telemetryPackages.has(dep.toLowerCase()));
 
   const gitStatus = tryGit(absDir, ['status', '--porcelain']);
   const changedPaths = options.changedPaths ?? (gitStatus
     ? gitStatus.split(/\r?\n/).map(line => line.slice(3).trim()).filter(Boolean)
     : []);
-  const repository = options.repository ?? await inferRepository(absDir, files);
+  const repository = options.repository ?? config.repository ?? await inferRepository(absDir, files);
   const author = options.author !== undefined ? options.author : (tryGit(absDir, ['log', '-1', '--format=%an']) || null);
 
-  return normalizeChange({
-    schemaVersion: '1.0',
-    id: options.id ?? `scan-${path.basename(absDir)}`,
-    source: options.source ?? 'cli',
-    repository,
-    assessedAt: options.assessedAt ?? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    author,
-    reviewer: options.reviewer ?? null,
-    aiAssisted: options.aiAssisted ?? null,
-    riskTier: options.riskTier ?? (aiDetected ? 'medium' : null),
-    jurisdiction: options.jurisdiction ?? null,
-    systemRole: options.systemRole ?? null,
-    changedPaths,
-    evidence: options.evidence ?? {},
-    product: {
-      files,
-      dependencies,
-      aiDetected,
-      artifacts,
-      signals
-    }
-  });
+  return {
+    config,
+    change: normalizeChange({
+      schemaVersion: '1.0',
+      id: options.id ?? `scan-${path.basename(absDir)}`,
+      source: options.source ?? 'cli',
+      repository,
+      assessedAt: options.assessedAt ?? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      author,
+      reviewer: options.reviewer ?? null,
+      aiAssisted: options.aiAssisted ?? null,
+      riskTier: options.riskTier ?? config.riskTier ?? (aiDetected ? 'medium' : null),
+      jurisdiction: options.jurisdiction ?? config.jurisdiction ?? null,
+      systemRole: options.systemRole ?? config.systemRole ?? null,
+      changedPaths,
+      evidence: { ...(config.evidence ?? {}), ...(options.evidence ?? {}) },
+      product: {
+        files,
+        dependencies,
+        aiDetected,
+        telemetryDetected,
+        artifacts,
+        signals
+      }
+    })
+  };
+}
+
+/** Scan a local product directory and construct a normalized change envelope with product signals. */
+export async function scanProduct(directory, options = {}) {
+  const { change } = await scanProductWithConfig(directory, options);
+  return change;
 }
 
 /** Scan a product directory and evaluate it against compliance policy packs. */
-export async function assessProduct(directory, { packs = listPolicyPacks(), policiesDir, rules, ...scanOptions } = {}) {
-  const change = await scanProduct(directory, scanOptions);
-  const report = runPipeline(change, { rules, policiesDir, packs: policiesDir || rules ? undefined : packs });
+export async function assessProduct(directory, { packs, policiesDir, rules, waivers, ...scanOptions } = {}) {
+  const { config, change } = await scanProductWithConfig(directory, scanOptions);
+  const selectedPacks = packs ?? config.packs ?? listPolicyPacks();
+  const activeWaivers = waivers ?? config.waivers ?? [];
+  const report = runPipeline(change, {
+    rules,
+    policiesDir,
+    packs: policiesDir || rules ? undefined : selectedPacks,
+    waivers: activeWaivers
+  });
   return { change, report };
 }
