@@ -74,8 +74,13 @@ CCPA opt-out, EU AI Act transparency & `LLM01`/`LLM05`/`LLM06` protections).
 
 ### Step 5: Look Up Authoritative Controls & Re-Verify
 
-* **Search cached regulations & frameworks** (run `npm run sources:refresh` once if `.cache/sources/` is empty):
+* **Consult [references/sources.md](./references/sources.md)** for all 11 tracked regulations
+  and standards (`in-dpdp-act`, `in-dpdp-rules`, `eu-ai-act`, `eu-gdpr`, `us-ca-ccpa`,
+  `uk-dpa-2018`, `nist-ai-rmf`, `nist-csf-2`, `nist-ssdf`, `owasp-asvs`, `owasp-llm-top-10`).
+* **List, refresh, and search cached sources:**
   ```sh
+  node .agents/skills/compliance-check/scripts/audit.mjs --list-sources
+  node .agents/skills/compliance-check/scripts/audit.mjs --refresh-sources --source nist-ssdf
   node .agents/skills/compliance-check/scripts/audit.mjs --search-source nist-ssdf --query "third-party" --limit 5
   node .agents/skills/compliance-check/scripts/audit.mjs --explain AI-002
   ```
