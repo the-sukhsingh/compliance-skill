@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PRIV-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "No committed environment files",
+  "description": "Flag products containing committed .env files (excluding .env.example, .env.sample, and .env.template).",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "not": {
+      "field": "product.signals.committedEnvFiles",
+      "operator": "missing_or_blank"
+    }
+  },
+  "finding": {
+    "severity": "high",
+    "title": "Environment file present in product workspace",
+    "rationale": "One or more .env files were detected in the workspace and may expose secrets or environment credentials.",
+    "remediation": "Remove .env files from version control, add .env* to .gitignore, and provide a sanitized .env.example template instead."
+  }
+}

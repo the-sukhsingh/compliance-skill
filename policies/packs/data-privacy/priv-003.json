@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PRIV-003",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "License file present",
+  "description": "Flag products missing a LICENSE file.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "field": "product.artifacts.license",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "low",
+    "title": "License document missing",
+    "rationale": "No LICENSE or COPYING file was detected in the product root.",
+    "remediation": "Add an explicit LICENSE file clarifying usage and distribution terms."
+  }
+}

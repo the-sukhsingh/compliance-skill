@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PRIV-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Privacy disclosure for telemetry SDKs",
+  "description": "Flag products with analytics or telemetry SDK dependencies that lack a PRIVACY.md policy document.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "allOf": [
+      { "field": "product.telemetryDetected", "operator": "equals", "value": true },
+      { "field": "product.artifacts.privacyPolicy", "operator": "equals", "value": false }
+    ]
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Telemetry SDK detected without privacy policy",
+    "rationale": "The product depends on analytics or telemetry packages without a PRIVACY.md disclosure document.",
+    "remediation": "Add a PRIVACY.md documenting telemetry collection, opt-out mechanisms, and data retention."
+  }
+}
