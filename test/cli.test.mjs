@@ -79,6 +79,11 @@ test('cli supports --scan on a product directory with --packs and --fail-on', as
     const report = JSON.parse(res.stdout);
     assert.equal(report.repository, 'scan-demo');
     assert.ok(report.findings.some(f => f.ruleId === 'AI-002'));
+
+    const dpdpRes = runCli(['--scan', dir, '--packs', 'data-privacy', '--jurisdiction', 'IN', '--system-role', 'provider', '--risk-tier', 'high']);
+    assert.equal(dpdpRes.status, 0);
+    const dpdpReport = JSON.parse(dpdpRes.stdout);
+    assert.ok(dpdpReport.findings.some(f => f.ruleId === 'DPDP-001'));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

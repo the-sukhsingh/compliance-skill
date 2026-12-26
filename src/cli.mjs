@@ -6,6 +6,7 @@ import { assessProduct } from './scanner/product-scanner.mjs';
 
 const severityRank = { low: 1, medium: 2, high: 3 };
 const formats = new Set(['json', 'sarif', 'markdown']);
+const systemRoles = new Set(['provider', 'deployer', 'importer', 'distributor', 'internal']);
 const usage = [
   'Usage: node src/cli.mjs [options] <change.json | ->',
   '       node src/cli.mjs --scan <product-dir> [options]',
@@ -13,6 +14,9 @@ const usage = [
   'Options:',
   '  --scan <dir>            Scan a local product directory and assess compliance',
   '  --packs <a,b>           Comma-separated policy packs under policies/packs/',
+  '  --jurisdiction <code>   Target jurisdiction for scan (e.g. IN, EU, US-CA, UK)',
+  '  --system-role <role>    AI/product role (provider|deployer|importer|distributor|internal)',
+  '  --risk-tier <tier>      Override risk tier (low|medium|high)',
   '  --stdin                 Read change JSON from standard input',
   '  --policies <dir>        Load active policies from a custom directory',
   '  --format <fmt>          Output format: json (default), sarif, or markdown',
@@ -25,6 +29,9 @@ function parseArgs(argv) {
     inputPath: null,
     scanDir: null,
     packs: undefined,
+    jurisdiction: undefined,
+    systemRole: undefined,
+    riskTier: undefined,
     stdin: false,
     policiesDir: undefined,
     format: 'json',
@@ -45,6 +52,18 @@ function parseArgs(argv) {
       const value = arg.includes('=') ? arg.slice('--packs='.length) : argv[++i];
       if (!value) throw new Error('Missing pack list for --packs');
       options.packs = value.split(',').map(item => item.trim()).filter(Boolean);
+    } else if (arg === '--jurisdiction' || arg.startsWith('--jurisdiction=')) {
+      const value = arg.includes('=') ? arg.slice('--jurisdiction='.length) : argv[++i];
+      if (!value) throw new Error('Missing code for --jurisdiction');
+      options.jurisdiction = value;
+    } else if (arg === '--system-role' || arg.startsWith('--system-role=')) {
+      const value = arg.includes('=') ? arg.slice('--system-role='.length) : argv[++i];
+      if (!systemRoles.has(value)) throw new Error('Invalid --system-role value');
+      options.systemRole = value;
+    } else if (arg === '--risk-tier' || arg.startsWith('--risk-tier=')) {
+      const value = arg.includes('=') ? arg.slice('--risk-tier='.length) : argv[++i];
+      if (!severityRank[value]) throw new Error('Invalid --risk-tier value (expected low, medium, or high)');
+      options.riskTier = value;
     } else if (arg === '--policies' || arg.startsWith('--policies=')) {
       const value = arg.includes('=') ? arg.slice('--policies='.length) : argv[++i];
       if (!value) throw new Error('Missing directory for --policies');
@@ -86,7 +105,10 @@ try {
     }
     const { report } = await assessProduct(options.scanDir, {
       policiesDir: options.policiesDir,
-      packs: options.packs
+      packs: options.packs,
+      jurisdiction: options.jurisdiction,
+      systemRole: options.systemRole,
+      riskTier: options.riskTier
     });
     process.stdout.write(`${formatReport(report, options.format)}\n`);
     if (options.failOn && report.findings.some(f => severityRank[f.severity] >= severityRank[options.failOn])) {
