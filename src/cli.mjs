@@ -1,11 +1,70 @@
 import { readFile } from 'node:fs/promises';
 import { runPipeline } from './engine/pipeline.mjs';
 
+const severityRank = { low: 1, medium: 2, high: 3 };
+const usage = [
+  'Usage: node src/cli.mjs [options] <change.json | ->',
+  '',
+  'Options:',
+  '  --stdin                 Read change JSON from standard input',
+  '  --policies <dir>        Load active policies from a custom directory',
+  '  --fail-on <severity>    Exit with code 2 if findings reach low|medium|high',
+  '  -h, --help              Show this help message'
+].join('\n');
+
+function parseArgs(argv) {
+  const options = { inputPath: null, stdin: false, policiesDir: undefined, failOn: null, help: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '-h' || arg === '--help') {
+      options.help = true;
+    } else if (arg === '--stdin') {
+      options.stdin = true;
+    } else if (arg === '--policies' || arg.startsWith('--policies=')) {
+      const value = arg.includes('=') ? arg.slice('--policies='.length) : argv[++i];
+      if (!value) throw new Error('Missing directory for --policies');
+      options.policiesDir = value;
+    } else if (arg === '--fail-on' || arg.startsWith('--fail-on=')) {
+      const value = arg.includes('=') ? arg.slice('--fail-on='.length) : argv[++i];
+      if (!severityRank[value]) throw new Error('Invalid --fail-on severity (expected low, medium, or high)');
+      options.failOn = value;
+    } else if (arg === '-') {
+      options.stdin = true;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option: ${arg}`);
+    } else if (options.inputPath === null) {
+      options.inputPath = arg;
+    } else {
+      throw new Error(`Unexpected argument: ${arg}`);
+    }
+  }
+  return options;
+}
+
+async function readStdin() {
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
 try {
-  const path = process.argv[2];
-  if (!path) throw new Error('Usage: node src/cli.mjs <change.json>');
-  const input = JSON.parse(await readFile(path, 'utf8'));
-  process.stdout.write(`${JSON.stringify(runPipeline(input), null, 2)}\n`);
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    process.stdout.write(`${usage}\n`);
+  } else {
+    if (options.stdin && options.inputPath !== null) throw new Error('Cannot combine --stdin with a file path');
+    const useStdin = options.stdin || (options.inputPath === null && !process.stdin.isTTY);
+    if (!useStdin && options.inputPath === null) throw new Error('Usage: node src/cli.mjs [options] <change.json | ->');
+    const raw = useStdin ? await readStdin() : await readFile(options.inputPath, 'utf8');
+    if (useStdin && !options.stdin && !raw.trim()) {
+      throw new Error('Usage: node src/cli.mjs [options] <change.json | ->');
+    }
+    const report = runPipeline(JSON.parse(raw), { policiesDir: options.policiesDir });
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    if (options.failOn && report.findings.some(f => severityRank[f.severity] >= severityRank[options.failOn])) {
+      process.exitCode = 2;
+    }
+  }
 } catch (error) {
   process.stderr.write(`${error.message}\n`);
   process.exitCode = 1;
