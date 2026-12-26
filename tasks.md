@@ -1,0 +1,52 @@
+# Tasks
+
+Prioritized implementation roadmap for the Universal Compliance Intelligence Layer.
+
+## Phase 1: Core Engine & Validation Hardening
+
+- [x] **Task 1 — Report contract validation (`validateReport`)**
+  - Implement `validateReport(report)` in `src/contracts/validation.mjs` matching `schemas/report.schema.json`.
+  - Enforce report validity in `runPipeline()` so custom rule sets cannot emit malformed reports.
+  - Add unit tests covering valid reports and invalid finding/remediation shapes.
+
+- [x] **Task 2 — Lazy registry loading & cached source registry lookup**
+  - Replace import-time `loadRegistry()` side effects in `src/engine/pipeline.mjs` with lazy cached loading (`getDefaultRules`) and add an optional `policiesDir` option to `runPipeline(input, { rules, policiesDir })`.
+  - Pass preloaded `sourceIds` from `loadRegistry()` into `loadPolicy()` so `sources/registry.json` is read once instead of once per active policy.
+  - Add tests for `policiesDir`, `loadPolicy` `sourceRefs` validation, and `isUtcTimestamp` edge cases.
+
+- [x] **Task 3 — CLI ergonomics (`--stdin`, `--policies`, `--fail-on`, `--help`)**
+  - Support reading JSON input from `stdin` (`-` or piped input), `--policies <dir>`, `--fail-on <low|medium|high>` (exit code `2` when findings meet or exceed threshold), and `--help` in `src/cli.mjs`.
+  - Keep existing `node src/cli.mjs <change.json>` default behavior unchanged.
+  - Add CLI integration tests in `test/cli.test.mjs`.
+
+- [ ] **Task 4 — Schema parity & repository cleanup**
+  - Add automated tests verifying `examples/change.json`, `policies/*.json`, and generated reports conform to `schemas/*.schema.json`.
+  - Remove unused empty `src/engine/rules/` directory or document its intended use.
+
+## Phase 2: Policy Language & Evidence Model
+
+- [ ] **Task 5 — Additional policy check operators**
+  - Extend `schemas/policy.schema.json` and `src/policies/compile.mjs` with `matches_regex`, `in_set`, `min_length`, `not_equal`, and composite `allOf`/`anyOf` checks.
+
+- [ ] **Task 6 — Expanded change & evidence contract**
+  - Extend `schemas/change.schema.json`, `src/contracts/validation.mjs`, and `src/integration/json-adapter.mjs` with provenance fields (`author`, `reviewer`, `aiAssisted`, `ciRunReference`, `reviewScope`, `changedPaths`, `riskTier`).
+
+- [ ] **Task 7 — Extended applicability & source traceability**
+  - Add `jurisdiction`, `systemRole`, and repository filters to `applicability` (`src/policies/applicability.mjs`).
+  - Surface `sourceRefs` (`sourceId`, `locator`) and rule evaluation metadata in findings/reports.
+
+## Phase 3: Integration Adapters & Reporting Formats
+
+- [ ] **Task 8 — Source-specific integration adapters**
+  - Add dedicated adapters in `src/integration/` for pull requests, CI environments, and IDE/agent hooks with contract fixtures.
+
+- [ ] **Task 9 — Alternative report output formats**
+  - Add SARIF 2.1.0 and Markdown PR summary formatters and expose `--format json|sarif|markdown` in `src/cli.mjs`.
+
+## Phase 4: Source Refresh & CI Quality Gates
+
+- [ ] **Task 10 — Conditional HTTP & retention in source refresh**
+  - Add `ETag` / `If-Modified-Since` support, content normalization, snapshot pruning/retention limits, and diff summaries in `src/sources/refresh.mjs`.
+
+- [ ] **Task 11 — Static type checking & CI workflow**
+  - Add JSDoc type checking (`tsc --noEmit`) and a CI workflow running tests, type checks, and schema validation.
