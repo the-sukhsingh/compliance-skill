@@ -93,3 +93,23 @@ test('assessProduct detects data-privacy signals and honors .compliance.json con
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('assessProduct activates DPDP and GDPR policies by jurisdiction', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'product-dpdp-'));
+  try {
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({ name: 'india-app' }));
+
+    const inReport = await assessProduct(dir, { packs: ['data-privacy'], jurisdiction: 'IN' });
+    const inIds = inReport.report.findings.map(f => f.ruleId);
+    assert.ok(inIds.includes('DPDP-001'));
+    assert.ok(inIds.includes('DPDP-002'));
+    assert.equal(inIds.includes('GDPR-001'), false);
+
+    const euReport = await assessProduct(dir, { packs: ['data-privacy'], jurisdiction: 'EU' });
+    const euIds = euReport.report.findings.map(f => f.ruleId);
+    assert.ok(euIds.includes('GDPR-001'));
+    assert.equal(euIds.includes('DPDP-001'), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

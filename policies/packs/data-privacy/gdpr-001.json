@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "GDPR-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "GDPR transparency and privacy information",
+  "description": "Flag products operating under jurisdiction EU that lack a PRIVACY.md transparency document.",
+  "basis": "legal_mapping",
+  "applicability": {
+    "jurisdictions": ["EU"]
+  },
+  "sourceRefs": [
+    {
+      "sourceId": "eu-gdpr",
+      "locator": "Article 13 & Article 14 (Information to be provided to data subjects)"
+    }
+  ],
+  "check": {
+    "field": "product.artifacts.privacyPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "high",
+    "title": "GDPR privacy notice document missing",
+    "rationale": "Product targeting jurisdiction EU lacks a PRIVACY.md document explaining lawful basis, retention, and data subject rights.",
+    "remediation": "Add a PRIVACY.md document covering lawful basis, retention periods, international transfers, and data subject rights."
+  }
+}
