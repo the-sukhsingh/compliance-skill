@@ -28,9 +28,13 @@ npm run mcp
 
 The CLI reads a JSON change (or scans a product directory with `--scan <dir>`) and writes a JSON, SARIF, or Markdown report to stdout. Invalid input exits with status `1` and an error on stderr. Passing `--fail-on <low|medium|high>` exits with status `2` when findings meet or exceed that severity.
 
-## MCP Server (Claude, Codex, Cursor, Antigravity)
+## Agent Skill (Zero-Setup Default)
 
-Start the stdio MCP server with `npm run mcp` (or `node src/mcp/server.mjs`). Example MCP client config:
+This repository includes a portable agent skill at [.agents/skills/compliance-check/SKILL.md](.agents/skills/compliance-check/SKILL.md) for Antigravity, Codex, Claude Code, and Cursor. Agents that discover skills can run `node src/cli.mjs --scan <dir>` directly via shell without configuring an MCP server.
+
+## MCP Server (Optional)
+
+If your agent client prefers MCP tools over shell execution, start the stdio MCP server with `npm run mcp` (or `node src/mcp/server.mjs`). Example MCP client config:
 
 ```json
 {
