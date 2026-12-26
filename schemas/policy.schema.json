@@ -29,7 +29,7 @@
       "additionalProperties": false,
       "required": ["field", "operator"],
       "properties": {
-        "field": { "const": "evidence.reviewReference" },
+        "field": { "enum": ["evidence.reviewReference", "evidence.changeSummaryReference"] },
         "operator": { "const": "missing_or_blank" }
       }
     },

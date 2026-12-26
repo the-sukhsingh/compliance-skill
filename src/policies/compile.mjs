@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
 const keysMatch = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).every(key => keys.includes(key));
+const supportedFields = new Set(['evidence.reviewReference', 'evidence.changeSummaryReference']);
 
 /** Compile the supported declarative policy subset. Unknown checks fail closed at load time. */
 export function compilePolicy(policy) {
@@ -14,7 +15,7 @@ export function compilePolicy(policy) {
   if (!Array.isArray(policy.sourceRefs) || !policy.sourceRefs.every(ref =>
     keysMatch(ref, ['sourceId', 'locator']) && nonempty(ref.sourceId) && nonempty(ref.locator))) invalid();
   if (['framework_guidance', 'legal_mapping'].includes(policy.basis) && !policy.sourceRefs.length) invalid();
-  if (!keysMatch(policy.check, ['field', 'operator']) || policy.check.field !== 'evidence.reviewReference'
+  if (!keysMatch(policy.check, ['field', 'operator']) || !supportedFields.has(policy.check.field)
       || policy.check.operator !== 'missing_or_blank') invalid();
   const finding = policy.finding;
   if (!keysMatch(finding, ['severity', 'title', 'rationale', 'remediation'])
@@ -22,11 +23,12 @@ export function compilePolicy(policy) {
       || !['title', 'rationale', 'remediation'].every(k => nonempty(finding[k]))) invalid();
   if (policy.status !== 'active') throw new TypeError('Only active policies may run');
   const { id, version } = policy;
+  const field = policy.check.field.split('.')[1];
   const { severity, title, rationale, remediation } = finding;
   return {
     id,
     evaluate(change) {
-      if (change.evidence.reviewReference?.trim()) return [];
+      if (change.evidence[field]?.trim()) return [];
       return [{ ruleId: id, policyVersion: version, severity, title, rationale,
         remediation: { action: remediation, mode: 'advisory' } }];
     }

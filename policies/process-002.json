@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "id": "PROCESS-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Change summary reference",
+  "description": "Flag changes without a reference to a change summary.",
+  "basis": "internal_example",
+  "sourceRefs": [],
+  "check": {
+    "field": "evidence.changeSummaryReference",
+    "operator": "missing_or_blank"
+  },
+  "finding": {
+    "severity": "low",
+    "title": "Change summary reference missing",
+    "rationale": "The supplied change has no change summary reference.",
+    "remediation": "Attach a reference to the change summary."
+  }
+}
