@@ -1,0 +1,20 @@
+{
+  "packs": ["product-security", "ai-governance", "data-privacy"],
+  "jurisdiction": "IN",
+  "systemRole": "provider",
+  "riskTier": "medium",
+  "ignorePaths": ["vendor", "fixtures/*"],
+  "evidence": {
+    "reviewReference": "PR-101",
+    "changeSummaryReference": "CHANGELOG.md",
+    "ciRunReference": "ci-build-101"
+  },
+  "waivers": [
+    {
+      "ruleId": "PRIV-003",
+      "reason": "Internal proprietary service; no public distribution license.",
+      "approvedBy": "security-lead",
+      "expiresAt": "2027-01-01T00:00:00Z"
+    }
+  ]
+}
