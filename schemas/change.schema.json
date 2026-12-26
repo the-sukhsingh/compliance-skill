@@ -10,7 +10,10 @@
     "repository": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "evidence": {
       "type": "object",
-      "properties": { "reviewReference": { "type": ["string", "null"] } }
+      "properties": {
+        "reviewReference": { "type": ["string", "null"] },
+        "changeSummaryReference": { "type": ["string", "null"] }
+      }
     }
   }
 }

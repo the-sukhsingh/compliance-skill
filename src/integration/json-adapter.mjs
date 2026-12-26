@@ -9,6 +9,9 @@ export function normalizeChange(input) {
     id: input.id,
     source: input.source,
     repository: input.repository,
-    evidence: { reviewReference: input.evidence?.reviewReference ?? null }
+    evidence: {
+      reviewReference: input.evidence?.reviewReference ?? null,
+      changeSummaryReference: input.evidence?.changeSummaryReference ?? null
+    }
   };
 }

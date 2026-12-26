@@ -10,8 +10,12 @@ export function validateChange(value) {
   if (!sources.has(value.source)) errors.push('source must be ide, cli, ci, or pull_request');
   if (value.evidence !== undefined && (!value.evidence || typeof value.evidence !== 'object' || Array.isArray(value.evidence))) {
     errors.push('evidence must be an object');
-  } else if (value.evidence?.reviewReference != null && typeof value.evidence.reviewReference !== 'string') {
-    errors.push('reviewReference must be a string or null');
+  } else {
+    for (const key of ['reviewReference', 'changeSummaryReference']) {
+      if (value.evidence?.[key] != null && typeof value.evidence[key] !== 'string') {
+        errors.push(`${key} must be a string or null`);
+      }
+    }
   }
   return errors;
 }
