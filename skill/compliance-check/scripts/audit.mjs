@@ -3,7 +3,7 @@ import { readFile, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const defaultRoot = fileURLToPath(new URL('../../../../', import.meta.url));
+const defaultRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const engineRoot = process.env.COMPLIANCE_ENGINE_DIR
   ? path.resolve(process.env.COMPLIANCE_ENGINE_DIR)
   : defaultRoot;

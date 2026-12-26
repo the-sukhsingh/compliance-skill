@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const skillDir = path.join(root, '.agents/skills/compliance-check');
+const skillDir = path.join(root, 'skill/compliance-check');
 const auditScript = path.join(skillDir, 'scripts/audit.mjs');
 
 const runAudit = (args, { input } = {}) => spawnSync(process.execPath, [auditScript, ...args], {
