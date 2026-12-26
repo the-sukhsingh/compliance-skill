@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Change input",
+  "type": "object",
+  "required": ["schemaVersion", "id", "source", "repository"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "source": { "enum": ["ide", "cli", "ci", "pull_request"] },
+    "repository": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "evidence": {
+      "type": "object",
+      "properties": { "reviewReference": { "type": ["string", "null"] } }
+    }
+  }
+}
