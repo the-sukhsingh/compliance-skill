@@ -8,5 +8,5 @@
     "noEmit": true,
     "strict": false
   },
-  "include": ["src/**/*.mjs", "test/**/*.mjs", "scripts/**/*.mjs"]
+  "include": ["src/**/*.mjs", "test/**/*.mjs", "scripts/**/*.mjs", "skill/**/*.mjs"]
 }

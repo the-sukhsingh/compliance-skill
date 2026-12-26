@@ -20,7 +20,7 @@ const mjsFiles = [
   ...await collectFiles(path.join(root, 'src'), '.mjs'),
   ...await collectFiles(path.join(root, 'test'), '.mjs'),
   ...await collectFiles(path.join(root, 'scripts'), '.mjs'),
-  ...await collectFiles(path.join(root, '.agents'), '.mjs')
+  ...await collectFiles(path.join(root, 'skill'), '.mjs')
 ];
 
 for (const file of mjsFiles) {
@@ -32,7 +32,7 @@ const jsonFiles = [
   ...await collectFiles(path.join(root, 'policies'), '.json'),
   ...await collectFiles(path.join(root, 'sources'), '.json'),
   ...await collectFiles(path.join(root, 'examples'), '.json'),
-  ...await collectFiles(path.join(root, '.agents'), '.json'),
+  ...await collectFiles(path.join(root, 'skill'), '.json'),
   path.join(root, 'package.json'),
   path.join(root, 'jsconfig.json')
 ];
