@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { isUtcTimestamp } from '../src/contracts/time.mjs';
 import { validateReport } from '../src/contracts/validation.mjs';
+import { normalizeChange } from '../src/integration/json-adapter.mjs';
 import { runPipeline } from '../src/engine/pipeline.mjs';
 
 const change = { schemaVersion: '1.0', id: 'c1', source: 'ide', repository: 'example/repo',
@@ -60,4 +61,26 @@ test('isUtcTimestamp validates leap days and optional milliseconds', () => {
   assert.equal(isUtcTimestamp('2024-02-29T12:00:00.123Z'), true);
   assert.equal(isUtcTimestamp('2025-02-29T12:00:00Z'), false);
   assert.equal(isUtcTimestamp('2026-01-01T00:00:00+00:00'), false);
+});
+
+test('normalizeChange normalizes and validates extended provenance fields', () => {
+  const normalized = normalizeChange({
+    ...change,
+    author: 'alice',
+    aiAssisted: true,
+    riskTier: 'high',
+    changedPaths: ['src/cli.mjs'],
+    evidence: { ciRunReference: 'ci-1', reviewScope: 'security' }
+  });
+  assert.equal(normalized.author, 'alice');
+  assert.equal(normalized.reviewer, null);
+  assert.equal(normalized.aiAssisted, true);
+  assert.equal(normalized.riskTier, 'high');
+  assert.deepEqual(normalized.changedPaths, ['src/cli.mjs']);
+  assert.equal(normalized.evidence.ciRunReference, 'ci-1');
+  assert.equal(normalized.evidence.reviewScope, 'security');
+
+  assert.throws(() => normalizeChange({ ...change, aiAssisted: 'yes' }), /aiAssisted/);
+  assert.throws(() => normalizeChange({ ...change, riskTier: 'critical' }), /riskTier/);
+  assert.throws(() => normalizeChange({ ...change, changedPaths: [''] }), /changedPaths/);
 });

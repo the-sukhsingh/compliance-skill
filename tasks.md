@@ -19,16 +19,16 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
   - Keep existing `node src/cli.mjs <change.json>` default behavior unchanged.
   - Add CLI integration tests in `test/cli.test.mjs`.
 
-- [ ] **Task 4 — Schema parity & repository cleanup**
+- [x] **Task 4 — Schema parity & repository cleanup**
   - Add automated tests verifying `examples/change.json`, `policies/*.json`, and generated reports conform to `schemas/*.schema.json`.
   - Remove unused empty `src/engine/rules/` directory or document its intended use.
 
 ## Phase 2: Policy Language & Evidence Model
 
-- [ ] **Task 5 — Additional policy check operators**
-  - Extend `schemas/policy.schema.json` and `src/policies/compile.mjs` with `matches_regex`, `in_set`, `min_length`, `not_equal`, and composite `allOf`/`anyOf` checks.
+- [x] **Task 5 — Additional policy check operators**
+  - Extend `schemas/policy.schema.json` and `src/policies/compile.mjs` with `equals`, `not_equal`, `in_set`, `matches_regex`, `min_length`, and composite `allOf`/`anyOf`/`not` checks.
 
-- [ ] **Task 6 — Expanded change & evidence contract**
+- [x] **Task 6 — Expanded change & evidence contract**
   - Extend `schemas/change.schema.json`, `src/contracts/validation.mjs`, and `src/integration/json-adapter.mjs` with provenance fields (`author`, `reviewer`, `aiAssisted`, `ciRunReference`, `reviewScope`, `changedPaths`, `riskTier`).
 
 - [ ] **Task 7 — Extended applicability & source traceability**
