@@ -1,0 +1,14 @@
+[
+  {
+    "id": "eu-ai-act",
+    "name": "EU Artificial Intelligence Act",
+    "kind": "legislation",
+    "url": "https://eur-lex.europa.eu/eli/reg/2024/1689"
+  },
+  {
+    "id": "nist-ai-rmf",
+    "name": "NIST AI Risk Management Framework",
+    "kind": "voluntary_guidance",
+    "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-ai-rmf-10"
+  }
+]
