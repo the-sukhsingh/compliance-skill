@@ -14,7 +14,20 @@
       "properties": {
         "evaluatedRules": { "type": "integer", "minimum": 0 },
         "findingsCount": { "type": "integer", "minimum": 0 },
-        "assessedAt": { "type": ["string", "null"] }
+        "assessedAt": { "type": ["string", "null"] },
+        "waiversApplied": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ruleId", "reason"],
+            "properties": {
+              "ruleId": { "type": "string" },
+              "reason": { "type": "string" },
+              "approvedBy": { "type": ["string", "null"] },
+              "expiresAt": { "type": ["string", "null"] }
+            }
+          }
+        }
       }
     },
     "findings": {

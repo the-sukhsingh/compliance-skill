@@ -39,6 +39,7 @@
         "files": { "type": "array", "items": { "type": "string" } },
         "dependencies": { "type": "array", "items": { "type": "string" } },
         "aiDetected": { "type": "boolean" },
+        "telemetryDetected": { "type": "boolean" },
         "artifacts": {
           "type": "object",
           "properties": {
@@ -56,7 +57,8 @@
           "properties": {
             "hardcodedSecrets": { "type": "array", "items": { "type": "string" } },
             "insecureHttpUrls": { "type": "array", "items": { "type": "string" } },
-            "dynamicCodeExec": { "type": "array", "items": { "type": "string" } }
+            "dynamicCodeExec": { "type": "array", "items": { "type": "string" } },
+            "committedEnvFiles": { "type": "array", "items": { "type": "string" } }
           }
         }
       }
