@@ -37,6 +37,66 @@ test('loadPolicy validates sourceRefs against the source registry', async () => 
   }
 });
 
+test('policy compiler supports extended operators and composite checks', () => {
+  const baseChange = {
+    schemaVersion: '1.0',
+    id: 'c-op',
+    source: 'pull_request',
+    repository: 'example/service',
+    assessedAt: null,
+    author: 'alice',
+    reviewer: 'alice',
+    aiAssisted: true,
+    riskTier: 'high',
+    changedPaths: ['src/auth/token.mjs'],
+    evidence: {
+      reviewReference: 'rev-1',
+      changeSummaryReference: 'sum',
+      ciRunReference: 'ci-42',
+      reviewScope: 'partial'
+    }
+  };
+
+  const selfReview = compilePolicy({
+    ...policy,
+    id: 'REV-001',
+    check: {
+      allOf: [
+        { not: { field: 'reviewer', operator: 'missing_or_blank' } },
+        { field: 'reviewer', operator: 'equals', otherField: 'author' }
+      ]
+    }
+  });
+  assert.equal(selfReview.evaluate(baseChange).length, 1);
+  assert.equal(selfReview.evaluate({ ...baseChange, reviewer: 'bob' }).length, 0);
+
+  const pathAndCi = compilePolicy({
+    ...policy,
+    id: 'CI-001',
+    check: {
+      allOf: [
+        { field: 'changedPaths', operator: 'matches_regex', value: '^src/auth/' },
+        {
+          anyOf: [
+            { field: 'riskTier', operator: 'in_set', value: ['high'] },
+            { field: 'evidence.reviewScope', operator: 'not_equal', value: 'full' }
+          ]
+        },
+        { not: { field: 'evidence.changeSummaryReference', operator: 'min_length', value: 8 } }
+      ]
+    }
+  });
+  assert.equal(pathAndCi.evaluate(baseChange).length, 1);
+  assert.equal(pathAndCi.evaluate({
+    ...baseChange,
+    evidence: { ...baseChange.evidence, changeSummaryReference: 'long-summary' }
+  }).length, 0);
+
+  assert.throws(() => compilePolicy({ ...policy, check: { field: 'author', operator: 'matches_regex', value: '[' } }), /unsupported/);
+  assert.throws(() => compilePolicy({ ...policy, check: { field: 'author', operator: 'min_length', value: 0 } }), /unsupported/);
+  assert.throws(() => compilePolicy({ ...policy, check: { field: 'author', operator: 'equals', value: 'a', otherField: 'reviewer' } }), /unsupported/);
+});
+
 test('source refresh detects changes automatically', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'compliance-'));
   try {

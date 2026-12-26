@@ -51,13 +51,7 @@
       }
     },
     "check": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["field", "operator"],
-      "properties": {
-        "field": { "enum": ["evidence.reviewReference", "evidence.changeSummaryReference"] },
-        "operator": { "const": "missing_or_blank" }
-      }
+      "$ref": "#/$defs/check"
     },
     "finding": {
       "type": "object",
@@ -69,6 +63,115 @@
         "rationale": { "type": "string", "minLength": 1 },
         "remediation": { "type": "string", "minLength": 1 }
       }
+    }
+  },
+  "$defs": {
+    "field": {
+      "enum": [
+        "evidence.reviewReference",
+        "evidence.changeSummaryReference",
+        "evidence.ciRunReference",
+        "evidence.reviewScope",
+        "author",
+        "reviewer",
+        "aiAssisted",
+        "riskTier",
+        "changedPaths",
+        "source",
+        "repository"
+      ]
+    },
+    "check": {
+      "description": "Risk indicator predicate. Emits a finding when the predicate evaluates to true.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "const": "missing_or_blank" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator", "value"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "enum": ["equals", "not_equal"] },
+            "value": { "type": ["string", "number", "boolean", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator", "otherField"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "enum": ["equals", "not_equal"] },
+            "otherField": { "$ref": "#/$defs/field" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator", "value"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "const": "in_set" },
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": ["string", "number", "boolean", "null"] }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator", "value"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "const": "matches_regex" },
+            "value": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "operator", "value"],
+          "properties": {
+            "field": { "$ref": "#/$defs/field" },
+            "operator": { "const": "min_length" },
+            "value": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allOf"],
+          "properties": {
+            "allOf": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["anyOf"],
+          "properties": {
+            "anyOf": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/check" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["not"],
+          "properties": {
+            "not": { "$ref": "#/$defs/check" }
+          }
+        }
+      ]
     }
   }
 }

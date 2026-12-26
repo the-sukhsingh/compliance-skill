@@ -4,7 +4,103 @@ import { compileApplicability } from './applicability.mjs';
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
 const keysMatch = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).every(key => keys.includes(key));
-const supportedFields = new Set(['evidence.reviewReference', 'evidence.changeSummaryReference']);
+const isPrimitive = value => value === null || ['string', 'number', 'boolean'].includes(typeof value);
+const supportedFields = new Set([
+  'evidence.reviewReference',
+  'evidence.changeSummaryReference',
+  'evidence.ciRunReference',
+  'evidence.reviewScope',
+  'author',
+  'reviewer',
+  'aiAssisted',
+  'riskTier',
+  'changedPaths',
+  'source',
+  'repository'
+]);
+
+function readField(change, field) {
+  const parts = field.split('.');
+  return parts.length === 2 ? change[parts[0]]?.[parts[1]] : change[parts[0]];
+}
+
+function compileCheck(check, invalid) {
+  if (!check || typeof check !== 'object' || Array.isArray(check)) invalid();
+  if ('allOf' in check) {
+    if (!keysMatch(check, ['allOf']) || !Array.isArray(check.allOf) || !check.allOf.length) invalid();
+    const predicates = check.allOf.map(sub => compileCheck(sub, invalid));
+    return change => predicates.every(fn => fn(change));
+  }
+  if ('anyOf' in check) {
+    if (!keysMatch(check, ['anyOf']) || !Array.isArray(check.anyOf) || !check.anyOf.length) invalid();
+    const predicates = check.anyOf.map(sub => compileCheck(sub, invalid));
+    return change => predicates.some(fn => fn(change));
+  }
+  if ('not' in check) {
+    if (!keysMatch(check, ['not'])) invalid();
+    const predicate = compileCheck(check.not, invalid);
+    return change => !predicate(change);
+  }
+  if (!supportedFields.has(check.field) || typeof check.operator !== 'string') invalid();
+  const field = check.field;
+  switch (check.operator) {
+    case 'missing_or_blank':
+      if (!keysMatch(check, ['field', 'operator'])) invalid();
+      return change => {
+        const val = readField(change, field);
+        return val == null || (typeof val === 'string' && !val.trim()) || (Array.isArray(val) && val.length === 0);
+      };
+    case 'equals':
+    case 'not_equal': {
+      const hasValue = 'value' in check;
+      const hasOther = 'otherField' in check;
+      if (hasValue === hasOther) invalid();
+      if (hasValue) {
+        if (!keysMatch(check, ['field', 'operator', 'value']) || !isPrimitive(check.value)) invalid();
+        const expected = check.value;
+        return check.operator === 'equals'
+          ? change => readField(change, field) === expected
+          : change => readField(change, field) !== expected;
+      }
+      if (!keysMatch(check, ['field', 'operator', 'otherField']) || !supportedFields.has(check.otherField)) invalid();
+      const otherField = check.otherField;
+      return check.operator === 'equals'
+        ? change => readField(change, field) === readField(change, otherField)
+        : change => readField(change, field) !== readField(change, otherField);
+    }
+    case 'in_set': {
+      if (!keysMatch(check, ['field', 'operator', 'value']) || !Array.isArray(check.value)
+          || !check.value.length || !check.value.every(isPrimitive)) invalid();
+      const set = new Set(check.value);
+      return change => {
+        const val = readField(change, field);
+        return Array.isArray(val) ? val.some(item => set.has(item)) : set.has(val);
+      };
+    }
+    case 'matches_regex': {
+      if (!keysMatch(check, ['field', 'operator', 'value']) || typeof check.value !== 'string' || !check.value.length) invalid();
+      let regex;
+      try { regex = new RegExp(check.value); } catch { invalid(); }
+      return change => {
+        const val = readField(change, field);
+        if (typeof val === 'string') return regex.test(val);
+        return Array.isArray(val) && val.some(item => typeof item === 'string' && regex.test(item));
+      };
+    }
+    case 'min_length': {
+      if (!keysMatch(check, ['field', 'operator', 'value'])
+          || !Number.isInteger(check.value) || check.value < 1) invalid();
+      const min = check.value;
+      return change => {
+        const val = readField(change, field);
+        if (typeof val === 'string') return val.trim().length >= min;
+        return Array.isArray(val) && val.length >= min;
+      };
+    }
+    default:
+      invalid();
+  }
+}
 
 /** Compile the supported declarative policy subset. Unknown checks fail closed at load time. */
 export function compilePolicy(policy) {
@@ -16,8 +112,7 @@ export function compilePolicy(policy) {
   if (!Array.isArray(policy.sourceRefs) || !policy.sourceRefs.every(ref =>
     keysMatch(ref, ['sourceId', 'locator']) && nonempty(ref.sourceId) && nonempty(ref.locator))) invalid();
   if (['framework_guidance', 'legal_mapping'].includes(policy.basis) && !policy.sourceRefs.length) invalid();
-  if (!keysMatch(policy.check, ['field', 'operator']) || !supportedFields.has(policy.check.field)
-      || policy.check.operator !== 'missing_or_blank') invalid();
+  const matches = compileCheck(policy.check, invalid);
   const finding = policy.finding;
   if (!keysMatch(finding, ['severity', 'title', 'rationale', 'remediation'])
       || !['low', 'medium', 'high'].includes(finding.severity)
@@ -25,13 +120,11 @@ export function compilePolicy(policy) {
   if (policy.status !== 'active') throw new TypeError('Only active policies may run');
   const { id, version } = policy;
   const applies = compileApplicability(policy.applicability);
-  const field = policy.check.field.split('.')[1];
   const { severity, title, rationale, remediation } = finding;
   return {
     id,
     evaluate(change) {
-      if (!applies(change)) return [];
-      if (change.evidence[field]?.trim()) return [];
+      if (!applies(change) || !matches(change)) return [];
       return [{ ruleId: id, policyVersion: version, severity, title, rationale,
         remediation: { action: remediation, mode: 'advisory' } }];
     }
