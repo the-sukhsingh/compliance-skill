@@ -25,20 +25,20 @@ Determine from the user or target repository:
 * **AI role & risk tier (if applicable):** `provider | deployer | importer | distributor | internal` and `low | medium | high`
 * Check if `<product-dir>/.compliance.json` already exists. To initialize one, see
   [examples/compliance.config.example.json](./examples/compliance.config.example.json)
-  or run `node .agents/skills/compliance-check/scripts/audit.mjs --init-config <product-dir>`.
+  or run `node skill/compliance-check/scripts/audit.mjs --init-config <product-dir>`.
 
 ### Step 2: Run the Deterministic Scanner
 
 Use the bundled runner [scripts/audit.mjs](./scripts/audit.mjs) (or `src/cli.mjs` directly):
 
 ```sh
-node .agents/skills/compliance-check/scripts/audit.mjs --scan <product-dir> --format json
+node skill/compliance-check/scripts/audit.mjs --scan <product-dir> --format json
 ```
 
 Pass regional/role context directly when scanning:
 
 ```sh
-node .agents/skills/compliance-check/scripts/audit.mjs --scan <product-dir> --jurisdiction IN --system-role provider --format markdown
+node skill/compliance-check/scripts/audit.mjs --scan <product-dir> --jurisdiction IN --system-role provider --format markdown
 ```
 
 Common flags:
@@ -69,7 +69,7 @@ CCPA opt-out, EU AI Act transparency & `LLM01`/`LLM05`/`LLM06` protections).
 * **Custom rules:** Follow [references/policy-authoring.md](./references/policy-authoring.md)
   and validate before use:
   ```sh
-  node .agents/skills/compliance-check/scripts/audit.mjs --validate-policy <rule.json>
+  node skill/compliance-check/scripts/audit.mjs --validate-policy <rule.json>
   ```
 
 ### Step 5: Look Up Authoritative Controls & Re-Verify
@@ -79,10 +79,10 @@ CCPA opt-out, EU AI Act transparency & `LLM01`/`LLM05`/`LLM06` protections).
   `uk-dpa-2018`, `nist-ai-rmf`, `nist-csf-2`, `nist-ssdf`, `owasp-asvs`, `owasp-llm-top-10`).
 * **List, refresh, and search cached sources:**
   ```sh
-  node .agents/skills/compliance-check/scripts/audit.mjs --list-sources
-  node .agents/skills/compliance-check/scripts/audit.mjs --refresh-sources --source nist-ssdf
-  node .agents/skills/compliance-check/scripts/audit.mjs --search-source nist-ssdf --query "third-party" --limit 5
-  node .agents/skills/compliance-check/scripts/audit.mjs --explain AI-002
+  node skill/compliance-check/scripts/audit.mjs --list-sources
+  node skill/compliance-check/scripts/audit.mjs --refresh-sources --source nist-ssdf
+  node skill/compliance-check/scripts/audit.mjs --search-source nist-ssdf --query "third-party" --limit 5
+  node skill/compliance-check/scripts/audit.mjs --explain AI-002
   ```
 * **Re-run `--scan`** after all edits and verify:
   1. Deterministic findings cleared (or have valid active waivers in `metadata.waiversApplied`).

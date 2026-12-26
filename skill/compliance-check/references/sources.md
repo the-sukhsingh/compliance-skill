@@ -21,12 +21,12 @@ and searchable (for JSON/HTML catalogs) via `scripts/audit.mjs`.
 
 ```sh
 # List all sources and their local cache timestamps/hashes
-node .agents/skills/compliance-check/scripts/audit.mjs --list-sources
+node skill/compliance-check/scripts/audit.mjs --list-sources
 
 # Refresh all sources (or one source with --source <id>) into .cache/sources/
-node .agents/skills/compliance-check/scripts/audit.mjs --refresh-sources --source nist-ssdf
+node skill/compliance-check/scripts/audit.mjs --refresh-sources --source nist-ssdf
 
 # Search cached OSCAL JSON, OWASP ASVS JSON, or HTML legal sections
-node .agents/skills/compliance-check/scripts/audit.mjs --search-source nist-ssdf --query "PW.4" --limit 5
-node .agents/skills/compliance-check/scripts/audit.mjs --search-source eu-gdpr --query "Article 13" --limit 5
+node skill/compliance-check/scripts/audit.mjs --search-source nist-ssdf --query "PW.4" --limit 5
+node skill/compliance-check/scripts/audit.mjs --search-source eu-gdpr --query "Article 13" --limit 5
 ```
