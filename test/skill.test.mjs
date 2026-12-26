@@ -41,7 +41,11 @@ test('skill audit script supports scan, list-policies, explain, validate-policy,
 
   const sources = runAudit(['--list-sources']);
   assert.equal(sources.status, 0);
-  assert.ok(JSON.parse(sources.stdout).some(s => s.id === 'in-dpdp-act'));
+  const sourceList = JSON.parse(sources.stdout);
+  assert.equal(sourceList.length, 11);
+  assert.ok(sourceList.some(s => s.id === 'in-dpdp-act' && 'cacheState' in s));
+
+  assert.equal(runAudit(['--refresh-sources', '--source', 'missing-source']).status, 1);
 
   const dir = await mkdtemp(path.join(os.tmpdir(), 'skill-audit-'));
   try {
@@ -53,6 +57,11 @@ test('skill audit script supports scan, list-policies, explain, validate-policy,
     const scan = runAudit(['--scan', dir, '--fail-on', 'high']);
     assert.equal(scan.status, 2);
     assert.ok(JSON.parse(scan.stdout).findings.some(f => f.ruleId === 'DPDP-001'));
+
+    await writeFile(path.join(dir, 'state.json'), '{}');
+    const searchMissing = runAudit(['--search-source', 'nist-ssdf', '--cache-dir', dir, '--query', 'PW']);
+    assert.equal(searchMissing.status, 0);
+    assert.equal(JSON.parse(searchMissing.stdout).cached, false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
