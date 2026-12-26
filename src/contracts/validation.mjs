@@ -1,6 +1,7 @@
 import { isUtcTimestamp } from './time.mjs';
 
 const sources = new Set(['ide', 'cli', 'ci', 'pull_request']);
+const severities = new Set(['low', 'medium', 'high']);
 
 export function validateChange(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return ['expected an object'];
@@ -22,5 +23,44 @@ export function validateChange(value) {
       }
     }
   }
+  return errors;
+}
+
+/** Validate a pipeline report against the report contract. */
+export function validateReport(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ['expected an object'];
+  const errors = [];
+  if (value.schemaVersion !== '1.0') errors.push('schemaVersion must be 1.0');
+  for (const key of ['changeId', 'repository']) {
+    if (typeof value[key] !== 'string') errors.push(`${key} must be a string`);
+  }
+  if (value.assessment !== 'risk_indicators_only') errors.push('assessment must be risk_indicators_only');
+  if (!Array.isArray(value.findings)) {
+    errors.push('findings must be an array');
+    return errors;
+  }
+  value.findings.forEach((finding, index) => {
+    const prefix = `findings[${index}]`;
+    if (!finding || typeof finding !== 'object' || Array.isArray(finding)) {
+      errors.push(`${prefix} must be an object`);
+      return;
+    }
+    for (const key of ['ruleId', 'title', 'rationale']) {
+      if (typeof finding[key] !== 'string') errors.push(`${prefix}.${key} must be a string`);
+    }
+    if (finding.policyVersion !== undefined && typeof finding.policyVersion !== 'string') {
+      errors.push(`${prefix}.policyVersion must be a string`);
+    }
+    if (!severities.has(finding.severity)) {
+      errors.push(`${prefix}.severity must be low, medium, or high`);
+    }
+    const rem = finding.remediation;
+    if (!rem || typeof rem !== 'object' || Array.isArray(rem)) {
+      errors.push(`${prefix}.remediation must be an object`);
+    } else {
+      if (typeof rem.action !== 'string') errors.push(`${prefix}.remediation.action must be a string`);
+      if (rem.mode !== 'advisory') errors.push(`${prefix}.remediation.mode must be advisory`);
+    }
+  });
   return errors;
 }
