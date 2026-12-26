@@ -3,5 +3,5 @@
   "id": "change-42",
   "source": "pull_request",
   "repository": "example/service",
-  "evidence": { "reviewReference": null }
+  "evidence": { "reviewReference": null, "changeSummaryReference": null }
 }

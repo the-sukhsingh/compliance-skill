@@ -28,7 +28,7 @@ The CLI reads a JSON change and writes a JSON report to stdout. Invalid input ex
 
 * `normalizeChange(input)` validates the envelope and returns a normalized change, or throws a `TypeError`.
 * A rule exposes `id` and synchronous `evaluate(change)`, returning an array of findings. Rules should be deterministic and side-effect free.
-* `runPipeline(input, { rules })` normalizes input, evaluates rules in order and returns a report. Omitting `rules` selects the starter rule.
+* `runPipeline(input, { rules })` normalizes input, evaluates rules in order and returns a report. Omitting `rules` loads active policies from `policies/` in ID order.
 * `schemas/change.schema.json` and `schemas/report.schema.json` define the external contracts. Runtime input validation is implemented in `src/contracts/validation.mjs`; output validation is a future integration task.
 
 IDE, CLI, CI and pull-request integrations currently share one JSON envelope. Only the CLI adapter is executable today. Unknown fields are ignored during normalization.
@@ -52,7 +52,9 @@ Read [policies/process-001.json](policies/process-001.json) alongside
 [schemas/policy.schema.json](schemas/policy.schema.json). The schema defines the shape,
 and the policy document contains the actual human-readable rule. Agents can read the
 same JSON. The compiler supports one check today, `missing_or_blank` on
-`evidence.reviewReference`. Unknown checks and inactive policies are rejected.
+`evidence.reviewReference` or `evidence.changeSummaryReference`. Unknown checks are rejected.
+The registry skips draft and retired policies and rejects duplicate IDs.
+Add a JSON file to `policies/` to register a rule. The registry loads at process startup.
 
 The sample is active for demonstration. It has no legal source mapping.
 For real policies, bind `sourceRefs` to registry entries with a precise location, for

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runPipeline } from '../src/engine/pipeline.mjs';
 
-const change = { schemaVersion: '1.0', id: 'c1', source: 'ide', repository: 'example/repo' };
+const change = { schemaVersion: '1.0', id: 'c1', source: 'ide', repository: 'example/repo',
+  evidence: { changeSummaryReference: 'summary-1' } };
 
 test('missing review evidence produces advisory remediation', () => {
   const report = runPipeline(change);
@@ -13,7 +14,12 @@ test('missing review evidence produces advisory remediation', () => {
 });
 
 test('a supplied reference clears the missing-reference indicator', () => {
-  assert.deepEqual(runPipeline({ ...change, evidence: { reviewReference: 'review-1' } }).findings, []);
+  assert.deepEqual(runPipeline({ ...change, evidence: { ...change.evidence, reviewReference: 'review-1' } }).findings, []);
+});
+
+test('active policies run in stable ID order', () => {
+  const report = runPipeline({ ...change, evidence: {} });
+  assert.deepEqual(report.findings.map(finding => finding.ruleId), ['PROCESS-001', 'PROCESS-002']);
 });
 
 test('invalid envelopes are rejected', () => {
