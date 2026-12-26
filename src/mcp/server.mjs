@@ -7,6 +7,7 @@ import { compilePolicy, readSourceIds } from '../policies/compile.mjs';
 import { getPolicyDocument, listPolicyMetadata, listPolicyPacks } from '../policies/registry.mjs';
 import { formatReport } from '../reporting/formatters.mjs';
 import { assessProduct } from '../scanner/product-scanner.mjs';
+import { searchSourceControls } from '../sources/search.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const supportedProtocolVersions = ['2025-03-26', '2024-11-05'];
@@ -96,6 +97,20 @@ const tools = [
       required: ['ruleId'],
       properties: {
         ruleId: { type: 'string', description: 'Policy identifier (e.g. AI-002, SEC-001, PROCESS-001).' }
+      }
+    }
+  },
+  {
+    name: 'search_source_controls',
+    description: 'Search controls, requirements, or legal sections inside a cached regulatory or framework source (e.g. nist-ssdf, nist-ai-rmf, nist-csf-2, owasp-asvs, eu-gdpr).',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    inputSchema: {
+      type: 'object',
+      required: ['sourceId'],
+      properties: {
+        sourceId: { type: 'string', description: 'Source ID from sources/registry.json.' },
+        query: { type: 'string', description: 'Optional keyword or control ID filter.' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 }
       }
     }
   }
@@ -202,6 +217,17 @@ async function callTool(name, args = {}) {
         source: sourceIndex.get(ref.sourceId) ?? null
       }));
       const payload = { pack: found.pack, policy: found.policy, resolvedSources };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+        structuredContent: payload
+      };
+    }
+    case 'search_source_controls': {
+      const payload = await searchSourceControls({
+        sourceId: args?.sourceId,
+        query: args?.query ?? '',
+        limit: args?.limit ?? 10
+      });
       return {
         content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
         structuredContent: payload
