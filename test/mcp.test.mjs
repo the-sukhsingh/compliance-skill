@@ -22,7 +22,60 @@ test('MCP handleRpcMessage handles initialize, list_policies, check_change, and 
   assert.equal(await handleRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
 
   const list = await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.deepEqual(list.result.tools.map(t => t.name), ['check_product', 'check_change', 'list_policies', 'get_source_registry']);
+  assert.deepEqual(list.result.tools.map(t => t.name), [
+    'check_product', 'check_change', 'list_policies', 'get_source_registry', 'validate_policy', 'explain_policy'
+  ]);
+
+  const resources = await handleRpcMessage({ jsonrpc: '2.0', id: 21, method: 'resources/list' });
+  assert.equal(resources.result.resources.length, 4);
+  const policySchemaRes = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 22,
+    method: 'resources/read',
+    params: { uri: 'compliance://schemas/policy' }
+  });
+  assert.equal(JSON.parse(policySchemaRes.result.contents[0].text).title, 'Compliance policy rule');
+
+  const explain = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 23,
+    method: 'tools/call',
+    params: { name: 'explain_policy', arguments: { ruleId: 'AI-002' } }
+  });
+  assert.equal(explain.result.structuredContent.pack, 'ai-governance');
+  assert.equal(explain.result.structuredContent.resolvedSources[0].source.id, 'eu-ai-act');
+
+  const validPolicy = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 24,
+    method: 'tools/call',
+    params: {
+      name: 'validate_policy',
+      arguments: {
+        policy: {
+          schemaVersion: '1.0',
+          id: 'CUSTOM-1',
+          version: '1.0.0',
+          status: 'active',
+          name: 'Custom check',
+          description: 'Check license',
+          basis: 'internal_policy',
+          sourceRefs: [],
+          check: { field: 'product.artifacts.license', operator: 'equals', value: false },
+          finding: { severity: 'low', title: 'No license', rationale: 'Missing license', remediation: 'Add LICENSE' }
+        }
+      }
+    }
+  });
+  assert.equal(validPolicy.result.structuredContent.valid, true);
+
+  const badPolicy = await handleRpcMessage({
+    jsonrpc: '2.0',
+    id: 25,
+    method: 'tools/call',
+    params: { name: 'validate_policy', arguments: { policy: { id: 'BAD' } } }
+  });
+  assert.equal(badPolicy.result.structuredContent.valid, false);
 
   const policiesRes = await handleRpcMessage({
     jsonrpc: '2.0',

@@ -3,12 +3,20 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { runPipeline } from '../engine/pipeline.mjs';
-import { listPolicyMetadata, listPolicyPacks } from '../policies/registry.mjs';
+import { compilePolicy, readSourceIds } from '../policies/compile.mjs';
+import { getPolicyDocument, listPolicyMetadata, listPolicyPacks } from '../policies/registry.mjs';
 import { formatReport } from '../reporting/formatters.mjs';
 import { assessProduct } from '../scanner/product-scanner.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const supportedProtocolVersions = ['2025-03-26', '2024-11-05'];
+
+const resourceDefinitions = [
+  { uri: 'compliance://schemas/change', name: 'Change Schema', file: 'schemas/change.schema.json' },
+  { uri: 'compliance://schemas/policy', name: 'Policy Schema', file: 'schemas/policy.schema.json' },
+  { uri: 'compliance://schemas/report', name: 'Report Schema', file: 'schemas/report.schema.json' },
+  { uri: 'compliance://sources/registry', name: 'Source Registry', file: 'sources/registry.json' }
+];
 
 const tools = [
   {
@@ -65,6 +73,30 @@ const tools = [
     inputSchema: {
       type: 'object',
       properties: {}
+    }
+  },
+  {
+    name: 'validate_policy',
+    description: 'Validate a candidate compliance policy JSON document against the policy compiler and source registry.',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    inputSchema: {
+      type: 'object',
+      required: ['policy'],
+      properties: {
+        policy: { type: 'object', description: 'Policy JSON object matching schemas/policy.schema.json.' }
+      }
+    }
+  },
+  {
+    name: 'explain_policy',
+    description: 'Return the full rule definition, check predicate, remediation guidance, and source references for a rule ID.',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    inputSchema: {
+      type: 'object',
+      required: ['ruleId'],
+      properties: {
+        ruleId: { type: 'string', description: 'Policy identifier (e.g. AI-002, SEC-001, PROCESS-001).' }
+      }
     }
   }
 ];
@@ -137,6 +169,44 @@ async function callTool(name, args = {}) {
         structuredContent: payload
       };
     }
+    case 'validate_policy': {
+      if (!args || !args.policy || typeof args.policy !== 'object' || Array.isArray(args.policy)) {
+        throw new TypeError('policy must be an object');
+      }
+      let result;
+      try {
+        const compiled = compilePolicy(args.policy);
+        const ids = readSourceIds();
+        if (args.policy.sourceRefs.some(ref => !ids.has(ref.sourceId))) {
+          throw new TypeError('Unknown policy source');
+        }
+        result = { valid: true, id: compiled.id, status: args.policy.status };
+      } catch (error) {
+        result = { valid: false, error: error.message };
+      }
+      return {
+        content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+        structuredContent: result
+      };
+    }
+    case 'explain_policy': {
+      if (!args || typeof args.ruleId !== 'string' || !args.ruleId.trim()) {
+        throw new TypeError('ruleId must be a non-empty string');
+      }
+      const found = getPolicyDocument(args.ruleId.trim());
+      if (!found) throw new TypeError(`Unknown ruleId: ${args.ruleId}`);
+      const registry = JSON.parse(await readFile(path.join(root, 'sources/registry.json'), 'utf8'));
+      const sourceIndex = new Map(registry.map(s => [s.id, s]));
+      const resolvedSources = (found.policy.sourceRefs ?? []).map(ref => ({
+        ...ref,
+        source: sourceIndex.get(ref.sourceId) ?? null
+      }));
+      const payload = { pack: found.pack, policy: found.policy, resolvedSources };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+        structuredContent: payload
+      };
+    }
     default:
       throw Object.assign(new Error(`Unknown tool: ${name}`), { code: -32602 });
   }
@@ -167,7 +237,7 @@ export async function handleRpcMessage(message) {
           id,
           result: {
             protocolVersion,
-            capabilities: { tools: {} },
+            capabilities: { tools: {}, resources: {} },
             serverInfo: { name: 'universal-compliance-intelligence-layer', version: '0.1.0' }
           }
         };
@@ -176,6 +246,28 @@ export async function handleRpcMessage(message) {
         return { jsonrpc: '2.0', id, result: {} };
       case 'tools/list':
         return { jsonrpc: '2.0', id, result: { tools } };
+      case 'resources/list':
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            resources: resourceDefinitions.map(({ uri, name }) => ({
+              uri,
+              name,
+              mimeType: 'application/json'
+            }))
+          }
+        };
+      case 'resources/read': {
+        const entry = resourceDefinitions.find(r => r.uri === params?.uri);
+        if (!entry) return { jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown resource: ${params?.uri}` } };
+        const text = await readFile(path.join(root, entry.file), 'utf8');
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: { contents: [{ uri: entry.uri, mimeType: 'application/json', text }] }
+        };
+      }
       case 'tools/call': {
         if (!params || typeof params.name !== 'string') {
           return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Missing tool name' } };
