@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SEC-005",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Automated test suite present",
+  "description": "Flag products without automated test files.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "field": "product.artifacts.tests",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Automated test files missing",
+    "rationale": "No test directory or *.test.* / *.spec.* files were detected in the product.",
+    "remediation": "Add automated unit or integration tests covering core product behavior."
+  }
+}

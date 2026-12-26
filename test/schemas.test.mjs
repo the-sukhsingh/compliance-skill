@@ -9,6 +9,17 @@ import { runPipeline } from '../src/engine/pipeline.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const readJson = rel => readFile(path.join(root, rel), 'utf8').then(JSON.parse);
 
+async function collectJsonFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...await collectJsonFiles(full));
+    else if (entry.name.endsWith('.json')) files.push(full);
+  }
+  return files;
+}
+
 function matchesType(value, expected) {
   if (Array.isArray(expected)) return expected.some(t => matchesType(value, t));
   if (expected === 'null') return value === null;
@@ -81,10 +92,10 @@ test('example change, policies, and generated reports conform to JSON Schemas', 
 
   assert.deepEqual(validateSchema(exampleChange, changeSchema), []);
 
-  const policyFiles = (await readdir(path.join(root, 'policies'))).filter(name => name.endsWith('.json'));
-  for (const name of policyFiles) {
-    const policy = await readJson(path.join('policies', name));
-    assert.deepEqual(validateSchema(policy, policySchema), [], `Policy ${name} failed schema`);
+  const policyFiles = await collectJsonFiles(path.join(root, 'policies'));
+  for (const fullPath of policyFiles) {
+    const policy = JSON.parse(await readFile(fullPath, 'utf8'));
+    assert.deepEqual(validateSchema(policy, policySchema), [], `Policy ${path.relative(root, fullPath)} failed schema`);
   }
 
   const reportWithFindings = runPipeline(exampleChange);

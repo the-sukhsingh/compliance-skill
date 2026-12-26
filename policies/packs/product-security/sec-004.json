@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "id": "SEC-004",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Security disclosure policy present",
+  "description": "Flag products missing a SECURITY.md disclosure policy.",
+  "basis": "internal_policy",
+  "sourceRefs": [],
+  "check": {
+    "field": "product.artifacts.securityPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "low",
+    "title": "Security policy document missing",
+    "rationale": "No SECURITY.md or equivalent vulnerability reporting document was found in the product.",
+    "remediation": "Add a SECURITY.md file describing supported versions and vulnerability reporting contacts."
+  }
+}
