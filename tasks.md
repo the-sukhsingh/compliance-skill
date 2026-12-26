@@ -45,8 +45,8 @@ Prioritized implementation roadmap for the Universal Compliance Intelligence Lay
 
 ## Phase 4: Source Refresh & CI Quality Gates
 
-- [ ] **Task 10 — Conditional HTTP & retention in source refresh**
+- [x] **Task 10 — Conditional HTTP & retention in source refresh**
   - Add `ETag` / `If-Modified-Since` support, content normalization, snapshot pruning/retention limits, and diff summaries in `src/sources/refresh.mjs`.
 
-- [ ] **Task 11 — Static type checking & CI workflow**
-  - Add JSDoc type checking (`tsc --noEmit`) and a CI workflow running tests, type checks, and schema validation.
+- [x] **Task 11 — Static type checking & CI workflow**
+  - Add `jsconfig.json` for JSDoc type checking, `scripts/check.mjs` (`npm run check`), and `.github/workflows/ci.yml` running checks, tests, and schema validation.
