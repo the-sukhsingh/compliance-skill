@@ -42,6 +42,21 @@ export function validateChange(value) {
       }
     }
   }
+  if (value.product != null) {
+    if (typeof value.product !== 'object' || Array.isArray(value.product)) {
+      errors.push('product must be an object or null');
+    } else {
+      for (const key of ['files', 'dependencies']) {
+        if (value.product[key] !== undefined && (!Array.isArray(value.product[key])
+            || value.product[key].some(entry => typeof entry !== 'string'))) {
+          errors.push(`product.${key} must be an array of strings`);
+        }
+      }
+      if (value.product.aiDetected !== undefined && typeof value.product.aiDetected !== 'boolean') {
+        errors.push('product.aiDetected must be a boolean');
+      }
+    }
+  }
   return errors;
 }
 

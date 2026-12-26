@@ -32,6 +32,34 @@
         "ciRunReference": { "type": ["string", "null"] },
         "reviewScope": { "type": ["string", "null"] }
       }
+    },
+    "product": {
+      "type": ["object", "null"],
+      "properties": {
+        "files": { "type": "array", "items": { "type": "string" } },
+        "dependencies": { "type": "array", "items": { "type": "string" } },
+        "aiDetected": { "type": "boolean" },
+        "artifacts": {
+          "type": "object",
+          "properties": {
+            "readme": { "type": "boolean" },
+            "license": { "type": "boolean" },
+            "securityPolicy": { "type": "boolean" },
+            "privacyPolicy": { "type": "boolean" },
+            "modelCard": { "type": "boolean" },
+            "ciConfig": { "type": "boolean" },
+            "tests": { "type": "boolean" }
+          }
+        },
+        "signals": {
+          "type": "object",
+          "properties": {
+            "hardcodedSecrets": { "type": "array", "items": { "type": "string" } },
+            "insecureHttpUrls": { "type": "array", "items": { "type": "string" } },
+            "dynamicCodeExec": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
     }
   }
 }
