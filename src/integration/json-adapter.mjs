@@ -35,13 +35,15 @@ export function normalizeChange(input) {
         privacyPolicy: Boolean(input.product.artifacts?.privacyPolicy),
         modelCard: Boolean(input.product.artifacts?.modelCard),
         ciConfig: Boolean(input.product.artifacts?.ciConfig),
-        tests: Boolean(input.product.artifacts?.tests)
+        tests: Boolean(input.product.artifacts?.tests),
+        lockfile: Boolean(input.product.artifacts?.lockfile)
       },
       signals: {
         hardcodedSecrets: input.product.signals?.hardcodedSecrets ? [...input.product.signals.hardcodedSecrets] : [],
         insecureHttpUrls: input.product.signals?.insecureHttpUrls ? [...input.product.signals.insecureHttpUrls] : [],
         dynamicCodeExec: input.product.signals?.dynamicCodeExec ? [...input.product.signals.dynamicCodeExec] : [],
-        committedEnvFiles: input.product.signals?.committedEnvFiles ? [...input.product.signals.committedEnvFiles] : []
+        committedEnvFiles: input.product.signals?.committedEnvFiles ? [...input.product.signals.committedEnvFiles] : [],
+        unpinnedDependencies: input.product.signals?.unpinnedDependencies ? [...input.product.signals.unpinnedDependencies] : []
       }
     } : null
   };

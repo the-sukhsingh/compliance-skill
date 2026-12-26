@@ -49,7 +49,8 @@
             "privacyPolicy": { "type": "boolean" },
             "modelCard": { "type": "boolean" },
             "ciConfig": { "type": "boolean" },
-            "tests": { "type": "boolean" }
+            "tests": { "type": "boolean" },
+            "lockfile": { "type": "boolean" }
           }
         },
         "signals": {
@@ -58,7 +59,8 @@
             "hardcodedSecrets": { "type": "array", "items": { "type": "string" } },
             "insecureHttpUrls": { "type": "array", "items": { "type": "string" } },
             "dynamicCodeExec": { "type": "array", "items": { "type": "string" } },
-            "committedEnvFiles": { "type": "array", "items": { "type": "string" } }
+            "committedEnvFiles": { "type": "array", "items": { "type": "string" } },
+            "unpinnedDependencies": { "type": "array", "items": { "type": "string" } }
           }
         }
       }
