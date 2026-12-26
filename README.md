@@ -112,10 +112,7 @@ applicability remain future extensions.
 
 ## Source refresh
 
-The curated [source registry](sources/registry.json) links to the EU AI Act on EUR-Lex
-and NIST AI RMF. The latter is voluntary guidance. Obtain schemas from the project
-maintainers and version them in `schemas/`. Authorities publish source documents in
-their own formats, which require interpretation before creating policy rules.
+The curated [source registry](sources/registry.json) tracks legislation, regulations, and voluntary frameworks including the EU AI Act, EU GDPR, India DPDP Act 2023 & DPDP Rules 2025, California CCPA/CPRA, UK DPA 2018, NIST AI RMF, NIST CSF 2.0, NIST SSDF (SP 800-218), and OWASP Top 10 for LLM Applications. Obtain schemas from the project maintainers and version them in `schemas/`. Authorities publish source documents in their own formats, which require interpretation before creating policy rules.
 
 Run `npm run sources:refresh` to retrieve registered pages. The job stores content
 snapshots and timestamps under `.cache/sources/` and reports whether content changed.
