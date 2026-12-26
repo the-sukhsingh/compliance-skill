@@ -1,0 +1,94 @@
+# Universal Compliance Intelligence Layer
+
+AI Coding Agent Integration | Risk Detection & Remediation (Not Legal Certification)
+
+## Stack and structure
+
+Node.js 22+ with native ES modules, JSON, JSON Schema 2020-12 contracts and the built-in test runner. This dependency-free baseline keeps integration contracts portable. For a larger team, consider TypeScript with runtime schema validation and a schema validator in CI.
+
+| HLD layer | Initial location |
+| --- | --- |
+| Developer and AI coding agents | `src/cli.mjs`, `examples/` |
+| Universal Integration Layer | `src/integration/` |
+| Core Compliance Intelligence Engine | `src/engine/pipeline.mjs` |
+| Risk Detection, Remediation & Reporting | `src/policies/`, `policies/`, report contract |
+| Shared contracts | `schemas/`, `src/contracts/` |
+
+## Run
+
+```sh
+npm test
+npm start
+npm run analyze -- examples/change.json
+```
+
+The CLI reads a JSON change and writes a JSON report to stdout. Invalid input exits with status 1 and an error on stderr. Findings do not currently change the exit status.
+
+## Interfaces
+
+* `normalizeChange(input)` validates the envelope and returns a normalized change, or throws a `TypeError`.
+* A rule exposes `id` and synchronous `evaluate(change)`, returning an array of findings. Rules should be deterministic and side-effect free.
+* `runPipeline(input, { rules })` normalizes input, evaluates rules in order and returns a report. Omitting `rules` selects the starter rule.
+* `schemas/change.schema.json` and `schemas/report.schema.json` define the external contracts. Runtime input validation is implemented in `src/contracts/validation.mjs`; output validation is a future integration task.
+
+IDE, CLI, CI and pull-request integrations currently share one JSON envelope. Only the CLI adapter is executable today. Unknown fields are ignored during normalization.
+
+## Interpretation
+
+PROCESS-001 flags a missing review reference. A supplied reference does not establish that a review occurred or was sufficient. An empty findings array means no configured rule reported an indicator. Reports provide decision support and do not certify legal compliance. Remediation is returned as an advisory action with no approval step in the pipeline.
+
+## Next steps
+
+1. Define applicable governance policies, evidence requirements, owners and rule versioning with stakeholders.
+2. Add source-specific IDE, CI and PR adapters and contract fixtures.
+3. Expand evidence schemas with provenance, timestamps and review scope, and define handling for unavailable evidence.
+4. Implement a rule registry with policy identifiers, configurable severity and traceable rationales.
+5. Add deterministic remediation workflows, tracking and reporting formats.
+6. Add schema validation for reports, compatibility tests and CI execution.
+
+## Policy format
+
+Read [policies/process-001.json](policies/process-001.json) alongside
+[schemas/policy.schema.json](schemas/policy.schema.json). The schema defines the shape,
+and the policy document contains the actual human-readable rule. Agents can read the
+same JSON. The compiler supports one check today, `missing_or_blank` on
+`evidence.reviewReference`. Unknown checks and inactive policies are rejected.
+
+The sample is active for demonstration. It has no legal source mapping.
+For real policies, bind `sourceRefs` to registry entries with a precise location, for
+example `{"sourceId":"nist-ai-rmf","locator":"Govern function"}`. This illustrates
+the format and does not establish that a particular rule follows from the source.
+The loader checks that source IDs exist. Dedicated applicability and effective-date
+fields are planned extensions.
+
+## Source refresh
+
+The curated [source registry](sources/registry.json) links to the EU AI Act on EUR-Lex
+and NIST AI RMF. The latter is voluntary guidance. Obtain schemas from the project
+maintainers and version them in `schemas/`. Authorities publish source documents in
+their own formats, which require interpretation before creating policy rules.
+
+Run `npm run sources:refresh` to retrieve registered pages. The job stores content
+snapshots and timestamps under `.cache/sources/` and reports whether content changed.
+It never modifies policies. Failed requests produce a nonzero exit status.
+The first fetch counts as a change. Page layout changes can cause false alarms.
+Use official structured feeds or document APIs where available for better change tracking.
+The cache is local and ignored by Git. Production needs durable storage, alerting,
+automated monitoring and retention management.
+
+For a Linux host with Node and npm installed, a daily cron entry can run from the
+repository directory. Replace the path with the deployed location and ensure npm is
+on the scheduler's PATH.
+
+```cron
+0 2 * * * cd /path/to/project && npm run sources:refresh >> source-refresh.log 2>&1
+```
+
+On Windows, use Task Scheduler to run `npm.cmd run sources:refresh` daily with the
+repository as the working directory. No schedule is installed automatically.
+
+The pipeline runs active, versioned policies automatically without a human approval
+step. Source refresh is also automated. New source text does not automatically change
+policy semantics. Policy updates can be delivered as versioned JSON using a separate
+trusted publishing process with automated validation and tests. The starter does not
+yet generate executable policies from arbitrary legal text.
