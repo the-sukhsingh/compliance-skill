@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "id": "DPDP-002",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "DPDP reasonable security safeguards",
+  "description": "Flag products operating under jurisdiction IN that lack a SECURITY.md disclosure and safeguard policy.",
+  "basis": "legal_mapping",
+  "applicability": {
+    "jurisdictions": ["IN"]
+  },
+  "sourceRefs": [
+    {
+      "sourceId": "in-dpdp-act",
+      "locator": "Section 8(5) (Reasonable Security Safeguards)"
+    }
+  ],
+  "check": {
+    "field": "product.artifacts.securityPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "medium",
+    "title": "Security safeguard policy missing for DPDP product",
+    "rationale": "Product targeting jurisdiction IN lacks a SECURITY.md file documenting security controls and breach/vulnerability reporting.",
+    "remediation": "Add SECURITY.md documenting security safeguards, access controls, and breach reporting contacts."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "id": "DPDP-001",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "DPDP consent and privacy notice",
+  "description": "Flag products operating under jurisdiction IN that lack a PRIVACY.md notice detailing data processing purpose and rights.",
+  "basis": "legal_mapping",
+  "applicability": {
+    "jurisdictions": ["IN"]
+  },
+  "sourceRefs": [
+    {
+      "sourceId": "in-dpdp-act",
+      "locator": "Section 5 & Section 6 (Notice and Consent)"
+    },
+    {
+      "sourceId": "in-dpdp-rules",
+      "locator": "Rule 3 (Notice given by Data Fiduciary to Data Principal)"
+    }
+  ],
+  "check": {
+    "field": "product.artifacts.privacyPolicy",
+    "operator": "equals",
+    "value": false
+  },
+  "finding": {
+    "severity": "high",
+    "title": "DPDP privacy and consent notice document missing",
+    "rationale": "Product targeting jurisdiction IN has no PRIVACY.md document detailing personal data categories, processing purposes, grievance redressal, and withdrawal of consent.",
+    "remediation": "Add a clear, standalone PRIVACY.md / consent notice specifying data purposes, Data Principal rights, and grievance officer contact details."
+  }
+}
