@@ -24,7 +24,25 @@ test('time-scoped rules require a valid assessment timestamp', () => {
 
 test('invalid scope definitions are rejected', () => {
   for (const applicability of [{}, { sources: ['ci', 'ci'] }, { sources: ['unknown'] },
+    { systemRoles: ['admin'] }, { jurisdictions: [''] }, { repositories: [] },
     { effectiveFrom: scope.effectiveUntil, effectiveUntil: scope.effectiveFrom }]) {
     assert.throws(() => compilePolicy({ ...policy, applicability }), /applicability/);
   }
+});
+
+test('jurisdictions, systemRoles, and repositories filter applicability', () => {
+  const scoped = [compilePolicy({
+    ...policy,
+    applicability: {
+      jurisdictions: ['EU', 'UK'],
+      systemRoles: ['provider', 'deployer'],
+      repositories: ['example/*', 'acme/core']
+    }
+  })];
+  const base = { ...change, jurisdiction: 'EU', systemRole: 'provider', repository: 'example/api' };
+  assert.equal(runPipeline(base, { rules: scoped }).findings.length, 1);
+  assert.equal(runPipeline({ ...base, repository: 'acme/core' }, { rules: scoped }).findings.length, 1);
+  assert.equal(runPipeline({ ...base, jurisdiction: 'US' }, { rules: scoped }).findings.length, 0);
+  assert.equal(runPipeline({ ...base, systemRole: 'internal' }, { rules: scoped }).findings.length, 0);
+  assert.equal(runPipeline({ ...base, repository: 'other/api' }, { rules: scoped }).findings.length, 0);
 });

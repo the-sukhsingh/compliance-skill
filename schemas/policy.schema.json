@@ -24,6 +24,24 @@
           "uniqueItems": true,
           "items": { "enum": ["ide", "cli", "ci", "pull_request"] }
         },
+        "jurisdictions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "systemRoles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["provider", "deployer", "importer", "distributor", "internal"] }
+        },
+        "repositories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "effectiveFrom": {
           "type": "string",
           "format": "date-time",
@@ -76,6 +94,8 @@
         "reviewer",
         "aiAssisted",
         "riskTier",
+        "jurisdiction",
+        "systemRole",
         "changedPaths",
         "source",
         "repository"
