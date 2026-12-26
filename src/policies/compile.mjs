@@ -18,12 +18,24 @@ const supportedFields = new Set([
   'systemRole',
   'changedPaths',
   'source',
-  'repository'
+  'repository',
+  'product.files',
+  'product.dependencies',
+  'product.aiDetected',
+  'product.artifacts.readme',
+  'product.artifacts.license',
+  'product.artifacts.securityPolicy',
+  'product.artifacts.privacyPolicy',
+  'product.artifacts.modelCard',
+  'product.artifacts.ciConfig',
+  'product.artifacts.tests',
+  'product.signals.hardcodedSecrets',
+  'product.signals.insecureHttpUrls',
+  'product.signals.dynamicCodeExec'
 ]);
 
 function readField(change, field) {
-  const parts = field.split('.');
-  return parts.length === 2 ? change[parts[0]]?.[parts[1]] : change[parts[0]];
+  return field.split('.').reduce((node, key) => (node == null ? undefined : node[key]), change);
 }
 
 function compileCheck(check, invalid) {

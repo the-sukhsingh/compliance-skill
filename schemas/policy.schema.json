@@ -98,7 +98,20 @@
         "systemRole",
         "changedPaths",
         "source",
-        "repository"
+        "repository",
+        "product.files",
+        "product.dependencies",
+        "product.aiDetected",
+        "product.artifacts.readme",
+        "product.artifacts.license",
+        "product.artifacts.securityPolicy",
+        "product.artifacts.privacyPolicy",
+        "product.artifacts.modelCard",
+        "product.artifacts.ciConfig",
+        "product.artifacts.tests",
+        "product.signals.hardcodedSecrets",
+        "product.signals.insecureHttpUrls",
+        "product.signals.dynamicCodeExec"
       ]
     },
     "check": {
